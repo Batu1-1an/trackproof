@@ -39,6 +39,7 @@ Usage:
   trackproof audit [options]      Run a scored tracking audit; --md/--html/--json FILE
   trackproof demo [--html FILE]   Generate a sample audit report with no credentials
   trackproof doctor [--json]      Check config, tokens and dependencies offline
+  trackproof watch [--once]       Run scheduled tracking audits and send webhook alerts
   trackproof serve [--transport http --host 127.0.0.1 --port 8000]
                                   Start the server (default stdio; http = Streamable HTTP)
   trackproof install-rules        Install orchestration rules for AI clients
@@ -130,6 +131,59 @@ def main() -> None:
             return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
 
         _start_server(transport=_sopt("--transport", "stdio"), host=_sopt("--host", "127.0.0.1"), port=_sopt("--port", "8000"))
+        return
+
+    if args and args[0] == "watch":
+        from trackproof.watch import watch_loop, watch_once
+
+        options = args[1:]
+
+        def _wopt(flag: str, default: str = "") -> str:
+            return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
+
+        def _wlist(flag: str):
+            raw = _wopt(flag)
+            return [x.strip() for x in raw.split(",") if x.strip()] if raw else None
+
+        audit_kwargs = {
+            "date_range_start": _wopt("--start"),
+            "date_range_end": _wopt("--end"),
+            "customer_id": _wopt("--customer"),
+            "property_id": _wopt("--property"),
+            "conversion_events": _wlist("--conversions"),
+            "expected_events": _wlist("--events"),
+            "gtm_account_id": _wopt("--gtm-account"),
+            "gtm_container_id": _wopt("--gtm-container"),
+            "url": _wopt("--url"),
+            "code_path": _wopt("--code-path"),
+        }
+        try:
+            min_score = int(_wopt("--min-score", "80"))
+            interval = int(_wopt("--interval", "21600"))
+        except ValueError:
+            print("trackproof watch: --min-score and --interval must be integers", file=sys.stderr)
+            sys.exit(2)
+        webhook = _wopt("--webhook")
+        report_dir = _wopt("--report-dir")
+
+        def _once() -> dict:
+            result = watch_once(
+                audit_kwargs=audit_kwargs, min_score=min_score, webhook_url=webhook, report_dir=report_dir,
+            )
+            print(
+                f"[{result['timestamp']}] score {result['score']}/100 ({result['status']})"
+                + (" — alert sent" if result["alerted"] else "")
+                + (f" — alert failed: {result['alert_error']}" if result.get("alert_error") else "")
+            )
+            return result
+
+        try:
+            if "--once" in options:
+                _once()
+            else:
+                watch_loop(interval, _once)
+        except KeyboardInterrupt:
+            print("\nTrackProof watch stopped.")
         return
 
     if args and args[0] == "doctor":

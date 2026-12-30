@@ -90,6 +90,19 @@ docker compose -f docker-compose.example.yml up -d --build
 
 **Security:** HTTP mode has no built-in authentication and exposes write tools. Bind `127.0.0.1` and put an authenticating reverse proxy (Caddy, Traefik, nginx + OAuth) in front before exposing it. OAuth and API access belong to the Google Cloud project you configure.
 
+## Scheduled audits and alerts
+
+Run the tracking audit on a schedule (cron, systemd timer, or the built-in loop) and send a Slack-compatible webhook when the score drops below a threshold:
+
+```bash
+trackproof watch --once --url https://example.com --min-score 80 \
+  --webhook https://hooks.slack.com/services/XXX --report-dir ~/.trackproof/reports
+# built-in loop, every 6 hours by default:
+trackproof watch --interval 21600 --webhook https://hooks.slack.com/services/XXX
+```
+
+Each run appends one JSON line to `~/.trackproof/watch.log` and writes `audit-<timestamp>.json` and `.html` files when `--report-dir` is set. Alert thresholds: score below `--min-score` or status `critical`.
+
 ## Configuration
 
 All settings live in `~/.trackproof/config.yaml`. See [`config.yaml.example`](config.yaml.example) for every key (Google OAuth, GA4 property, Ads customer ID, Reddit, Microsoft Advertising, safety caps).

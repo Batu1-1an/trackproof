@@ -26,3 +26,11 @@ def test_pyproject_ships_license_and_has_no_duplicate_dependency():
 
 def test_py_typed_marker_is_present():
     assert (ROOT / "src" / "trackproof" / "py.typed").exists()
+
+
+def test_dependency_licenses_are_permissive():
+    import subprocess
+    import sys
+
+    result = subprocess.run([sys.executable, "scripts/check_licenses.py"], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr

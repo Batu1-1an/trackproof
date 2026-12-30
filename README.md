@@ -17,6 +17,11 @@ Try a credential-free sample: `trackproof demo --html demo.html`
 - **Ad management** — read reports, search terms, budgets, forecasts; draft campaigns, ads, keywords and extensions; apply changes through an explicit preview and confirm step.
 - **Cross-channel reporting** — Google Ads, Microsoft Advertising, Reddit Ads, LinkedIn Ads, Meta Ads, GA4, Search Console, GTM, Merchant Center and Core Web Vitals in one conversation.
 - **Orchestration rules** — a built-in rule book (`src/trackproof/rules/trackproof.md`) teaches the AI client safe tool order, GAQL queries and marketing best practices.
+- **One-call audit & reports** — `run_tracking_audit` returns a 0-100 score with findings and next steps; export Markdown, HTML or JSON via `trackproof audit --html report.html` or try `trackproof demo`.
+- **Consent Mode diagnostics** — `consent_mode_check` inspects a page, URL or local code folder for Consent Mode v2 gaps.
+- **Order reconciliation** — `reconcile_orders` joins a Shopify/WooCommerce order export CSV with a platform conversions CSV by day.
+- **Watch & alerts** — `trackproof watch` runs scheduled audits and sends Slack-compatible webhook alerts when the score drops.
+- **Offline diagnostics** — `trackproof doctor` checks config, tokens and dependencies without calling any API.
 
 ## Safety model
 

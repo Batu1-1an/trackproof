@@ -147,3 +147,28 @@ T24, T29, T30, T31, T32, T35, T36–T42.
 - Denetimler dosya değiştirmedi; bu dosya öneri listesidir.
 - Web kaynakları: MCP Tools spec 2026-07-28, MCP Security Best Practices, FastMCP docs, Google API Services User Data Policy, uv docs / PEP 639, PyPI `trackproof` 404, MCP Registry authentication, Google Ads official MCP docs, Consent Mode v2 kaynakları.
 - Doğrulanmamış varsayımlar: ChatGPT'nin local stdio MCP kabulü, Türkçe yerelleştirme talebi, watch/alerts özelliğine doğrudan talep.
+
+
+---
+
+## Uygulama Durumu (30 Aralık 2026)
+
+### Tamamlandı
+T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu ve `v0.1.0` etiketi kullanıcı hesabı gerektirir), T07, T08, T09, T10, T11, T13, T14, T16, T17, T18, T19, T20, T21, T22, T26, T27, T28, T29, T30, T33, T35, T36, T37, T40, T41, T42.
+
+### Kısmi tamamlanan
+- **T12:** Hatalar artık `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. Öne çıkan denetim araçları için ayrı Pydantic `outputSchema` tanımları henüz eklenmedi.
+- **T15:** Preview araç adları (`update_campaign` vb.) henüz `draft_*` olarak yeniden adlandırılmadı; araç açıklamaları ve approval card akışı preview olduğunu belirtiyor.
+- **T23:** Kural dosyaları ve README hosted ifadelerden temizlendi; `deployment_mode("server")` kod dalları hâlâ depoda (embedding API olarak dokümante edilmedi).
+- **T25:** HTTP/stdio başlangıç süresi testi eklendi; soğuk başlangıç için lazy import optimizasyonu yapılmadı.
+- **T31:** TikTok Ads / Amazon API istemcileri eklenmedi; Shopify/WooCommerce CSV mutabakatı (`reconcile_orders`) eklendi.
+- **T32:** MCP Apps views yalnızca `get_campaign_performance` ile sınırlı; yeni audit görünümleri eklenmedi.
+- **T34:** `server.json` ve `glama.json` hazır; PyPI sonrası MCP Registry / Smithery / PulseMCP kaydı kullanıcı hesabı gerektirir (`docs/DISTRIBUTION.md`).
+- **T38:** CRM (HubSpot/Salesforce) adaptörleri eklenmedi.
+- **T39:** Test süresi iyileştirmesi (xdist vb.) yapılmadı.
+
+### Açık kararlar
+- Hosted/server modu tamamen kaldırılsın mı? (T23)
+- `server.py` (13k satır) ne zaman `tools/` modüllerine bölünecek? (T24)
+- Preview araç adları kırıcı değişiklikle `draft_*` yapılsın mı? (T15)
+- PyPI Trusted Publisher ve `v0.1.0` etiketi ne zaman yayınlanacak? (T06/T34)

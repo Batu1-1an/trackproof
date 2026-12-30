@@ -2,7 +2,7 @@
 description: How to release TrackProof to PyPI — version bumping, tagging, and publishing
 globs:
   - pyproject.toml
-  - src/trackproof/__init__.py
+  - server.json
   - .github/workflows/**
 ---
 
@@ -10,66 +10,43 @@ globs:
 
 ## How publishing works
 
-TrackProof uses **PyPI Trusted Publishing** via GitHub Actions. No API tokens or secrets are stored in the repo. PyPI verifies the publish request came from this exact repo and workflow via OIDC.
+TrackProof uses **PyPI Trusted Publishing** via GitHub Actions. No API tokens or secrets are stored in the repo. PyPI verifies the publish request came from this repository and workflow via OIDC.
 
-- **CI** (`.github/workflows/ci.yml`): runs tests on every push to `main` and every PR, across Python 3.11-3.13.
-- **Release** (`.github/workflows/release.yml`): triggered by pushing a `v*` tag. Builds the package, publishes to PyPI, and creates a GitHub Release.
-
-## When to release
-
-Release after merging PRs that add features, fix bugs, or change the public tool interface. Not every merge needs a release — batch small fixes.
+- **CI** (`.github/workflows/ci.yml`): runs tests on pushes to `main` and pull requests.
+- **Release** (`.github/workflows/release.yml`): triggered by pushing a `v*` tag. It builds the distributions, smoke-tests the wheel, checks that the tag matches `pyproject.toml`, publishes to PyPI, and creates a GitHub Release.
 
 ## Release process
 
-When the user asks to release, or after significant changes are merged:
-
 1. **Decide the version bump** following semver:
-   - **Patch** (0.2.1): bug fixes, doc changes, internal refactors
-   - **Minor** (0.3.0): new tools, new parameters on existing tools, new features
+   - **Patch** (0.1.1): bug fixes, doc changes, internal refactors
+   - **Minor** (0.2.0): new tools, new parameters on existing tools, new features
    - **Major** (1.0.0): breaking changes to tool signatures or config format
 
 2. **Bump the version in both places** (they must match):
    - `pyproject.toml` → `version = "X.Y.Z"`
-   - `src/trackproof/__init__.py` → `__version__ = "X.Y.Z"`
+   - `server.json` → `"version": "X.Y.Z"` (top level and in `packages[0].version`)
+   - The package version is read from installed metadata; `src/trackproof/__init__.py` has no literal version to edit.
 
 3. **Commit and tag**:
    ```bash
-   git add pyproject.toml src/trackproof/__init__.py
-   git commit -m "Release vX.Y.Z: <one-line headline>"
+   git add pyproject.toml server.json
+   git commit -m "release: vX.Y.Z"
    git tag vX.Y.Z
-   git push && git push --tags
+   git push origin main && git push origin vX.Y.Z
    ```
 
-4. **GitHub Actions handles the build and publish**: tests run, package builds, publishes to PyPI, creates a GitHub Release. The auto-created release body is just a compare link — the human-written notes go on next (step 5).
+4. **GitHub Actions publishes**: the release workflow builds, smoke-tests, publishes to PyPI and creates the GitHub Release.
 
-5. **Write the GitHub Release notes** — this is the canonical changelog. We do **not** maintain a `CHANGELOG.md`; every version's notes live on its GitHub Release page (e.g. https://github.com/Batu1-1an/trackproof/releases/tag/v0.6.0). Draft the notes locally, then attach them once the release workflow has finished creating the release:
-
+5. **Write the release notes** — the GitHub Release page is the changelog:
    ```bash
    gh release edit vX.Y.Z --notes-file /tmp/trackproof-vX.Y.Z-notes.md
    ```
+   Include: a short headline, what changed and why, safety/orchestration-rule changes, verification (test counts, build checks), and the full changelog compare link.
 
-   Format matches recent releases (v0.6.0 is the reference):
-
-   - **H2 title** — `## vX.Y.Z — <headline>`.
-   - **Lede paragraph** — what the release does and who's affected, in plain language.
-   - **H3 sections**, chosen based on the kind of release. Pick what applies:
-     - *The bug / the fix* (bug-fix releases) — explain the root cause end-to-end and the fix, with links to any upstream issues.
-     - *New tools* — one bullet per tool with signature, behaviour, and what it's for.
-     - *Updated orchestration rules* — when `.cursor/rules/trackproof.mdc` or `.claude/rules/trackproof.md` changed.
-     - *Safety* — how the change flows through the preview / dry-run / confirm pipeline, or any new guardrails.
-     - *Verification* — test counts (unit + behavioural), live API verification, anything else run to validate.
-     - *Also in this release* — smaller, related items bundled with the headline change.
-     - *Action for maintainers* — if the release introduces a temporary workaround, deprecation, or follow-up task, spell out the exact condition under which to remove it.
-   - **Install / upgrade** — `pipx upgrade trackproof`, `pip install --upgrade trackproof`, or `uvx trackproof@X.Y.Z`. Mention restarting the MCP host when relevant.
-   - **Credits** — named contributors (GitHub handles) and what they contributed. Link the PR.
-   - **Full Changelog compare link** at the bottom: `**Full Changelog**: https://github.com/Batu1-1an/trackproof/compare/vPREV...vX.Y.Z`.
-
-   Keep the notes narrative and useful — explain *why* the release matters, not just what changed. Match the tone of https://github.com/Batu1-1an/trackproof/releases/tag/v0.6.0 and https://github.com/Batu1-1an/trackproof/releases/tag/v0.6.3.
-
-6. **Verify**: check the Actions tab on GitHub, confirm the package appears on https://pypi.org/project/trackproof/, and eyeball the rendered release page to make sure the markdown looks right.
+6. **Verify**: check the Actions run, confirm the package on https://pypi.org/project/trackproof/, and read the rendered release page.
 
 ## Troubleshooting
 
-- If the release workflow fails on the publish step, the user needs to verify that the trusted publisher is configured on PyPI: https://pypi.org/manage/project/trackproof/settings/publishing/ (Owner: `Batu1-1an`, Repo: `trackproof`, Workflow: `release.yml`, Environment: `pypi`).
-- If tests fail in the release workflow, the tag still exists. Fix the issue, delete the tag (`git tag -d vX.Y.Z && git push origin :refs/tags/vX.Y.Z`), then re-tag after the fix.
-- The version in `pyproject.toml` and `__init__.py` must always match. If they drift, fix both before releasing.
+- **Publish fails with a trusted publisher error:** configure the trusted publisher on PyPI first (https://pypi.org/manage/project/trackproof/settings/publishing/): Owner `Batu1-1an`, Repository `trackproof`, Workflow `release.yml`, Environment `pypi`.
+- **Tag/version mismatch:** the build job fails before publishing. Delete the tag (`git tag -d vX.Y.Z && git push origin :refs/tags/vX.Y.Z`), fix the version, and tag again.
+- **Tests fail:** the tag remains, but nothing is published. Fix, delete the tag, and re-tag.

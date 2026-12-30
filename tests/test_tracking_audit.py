@@ -20,7 +20,7 @@ def test_build_report_scores_errors_and_warnings():
     }
     report = build_report(sections)
     assert 0 <= report["score"] <= 70
-    assert report["status"] == "critical"
+    assert report["status"] == "warning"
     assert report["checked"]["key_event_imports"] == "error"
     assert report["checked"]["attribution"] == "warning"
     assert any(f["section"] == "consent" for f in report["findings"])

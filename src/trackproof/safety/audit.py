@@ -9,11 +9,15 @@ path stay unchanged either way.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
-from trackproof.private_files import make_folder
+from trackproof.private_files import make_folder, restrict_to_owner
+from trackproof.redaction import scrub_obj
+
+MAX_AUDIT_BYTES = 5 * 1024 * 1024
 
 
 class AuditSink(Protocol):
@@ -27,13 +31,30 @@ class AuditSink(Protocol):
 
 
 class FileAuditSink:
-    """Default sink: append JSON lines to a local audit log file."""
+    """Default sink: append JSON lines to a local audit log file.
+
+    The file is owner-only (0600), scrubbed for token-shaped values and
+    rotated to a single ``.1`` backup once it exceeds ``MAX_AUDIT_BYTES``.
+    """
 
     def record(self, entry: dict[str, Any], *, log_file: str) -> None:
         path = Path(log_file).expanduser()
         make_folder(path.parent)
-        with open(path, "a") as f:
-            f.write(json.dumps(entry) + "\n")
+        try:
+            if path.exists() and path.stat().st_size >= MAX_AUDIT_BYTES:
+                backup = path.with_name(path.name + ".1")
+                os.replace(path, backup)
+                restrict_to_owner(backup)
+        except OSError:
+            pass
+        line = json.dumps(scrub_obj(entry), default=str) + "\n"
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            with os.fdopen(fd, "a", encoding="utf-8") as handle:
+                handle.write(line)
+        except BaseException:
+            raise
+        restrict_to_owner(path)
 
 
 _active_sink: AuditSink = FileAuditSink()

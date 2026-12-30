@@ -13,7 +13,7 @@ from typing import Any, Protocol
 class ChangePlan:
     """A proposed change that must be confirmed before execution."""
 
-    plan_id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
+    plan_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     operation: str = ""
     entity_type: str = ""
     entity_id: str = ""

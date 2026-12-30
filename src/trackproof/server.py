@@ -862,7 +862,7 @@ def _meta_ads_structured_error(exc: Exception) -> dict | None:
     return None
 
 
-def _structured_error(fn_name: str, exc: Exception) -> dict:
+def _structured_error_unscrubbed(fn_name: str, exc: Exception) -> dict:
     """Translate common auth failures into actionable structured errors."""
     reddit = _reddit_structured_error(exc)
     if reddit is not None:
@@ -1022,6 +1022,13 @@ def _finite(value):
     return value
 
 
+def _structured_error(fn_name: str, exc: Exception) -> dict:
+    """Structured error with every returned string scrubbed of secrets."""
+    from trackproof.redaction import scrub_obj
+
+    return scrub_obj(_structured_error_unscrubbed(fn_name, exc))
+
+
 def _safe(fn: Callable) -> Callable:
     """Wrap a tool function so exceptions return structured error dicts.
 
@@ -1035,7 +1042,9 @@ def _safe(fn: Callable) -> Callable:
         try:
             return _finite(fn(*args, **kwargs))
         except RuntimeError as e:
-            return {"error": str(e)}
+            from trackproof.redaction import scrub_text
+
+            return {"error": scrub_text(str(e))}
         except Exception as e:
             return _structured_error(fn.__name__, e)
 

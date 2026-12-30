@@ -176,7 +176,8 @@ safety:
   # Two-phase apply: confirm_and_apply refuses dry_run=false for any plan
   # that has not completed a dry-run pass first. Enforces the order
   # (preview, then apply) without blocking real writes entirely.
-  two_phase_apply: false
+  # On by default: a real apply is refused until the plan passed a dry run.
+  two_phase_apply: true
 
   # Approval cards. AI apps that support MCP Apps (Claude, ChatGPT, VS Code)
   # show every change preview as a card with "Test run" and "Apply" buttons,

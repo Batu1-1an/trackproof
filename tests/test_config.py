@@ -38,9 +38,9 @@ class TestLoadConfig:
         assert load_config(str(config_file)).merchant.account_id == ""
         assert TrackProofConfig().merchant.account_id == ""
 
-    def test_two_phase_apply_defaults_off(self, tmp_path):
+    def test_two_phase_apply_defaults_on(self, tmp_path):
         config = load_config(str(tmp_path / "nonexistent.yaml"))
-        assert config.safety.two_phase_apply is False
+        assert config.safety.two_phase_apply is True
 
     def test_missing_sections_use_defaults(self, tmp_path):
         config_file = tmp_path / "config.yaml"

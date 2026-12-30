@@ -19,7 +19,7 @@ TrackProof manages real ad spend, so writes are guarded:
 - `confirm_and_apply` defaults to **dry run**. Real changes need explicit `dry_run=false`.
 - In clients that support MCP Apps, changes appear as an **approval card** with Test run / Apply; in others TrackProof asks for confirmation itself.
 - New campaigns and ads are created **paused**. Budgets are capped by `safety.max_daily_budget` (default 50.00/day).
-- Optional two-phase apply (`safety.two_phase_apply: true`) forces one dry run before a real apply.
+- Two-phase apply is on by default (`safety.two_phase_apply: true`): a real apply is refused until the plan has passed one dry run.
 - Every operation is written to `~/.trackproof/audit.log`.
 
 ## Install

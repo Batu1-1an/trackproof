@@ -37,7 +37,7 @@ def test_unrecognized_flag_value_keeps_the_stricter_setting(tmp_path):
 def test_blank_flag_uses_the_default(tmp_path):
     safety = _load(tmp_path, "safety:\n  allow_chat_approval:\n  two_phase_apply:\n").safety
     assert safety.allow_chat_approval is False
-    assert safety.two_phase_apply is False
+    assert safety.two_phase_apply is True
 
 
 def test_blocked_operations_single_name(tmp_path):

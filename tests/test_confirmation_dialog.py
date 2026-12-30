@@ -36,6 +36,7 @@ def fake_apply(monkeypatch, tmp_path):
 
 
 def _config(tmp_path, **safety) -> TrackProofConfig:
+    safety.setdefault("two_phase_apply", False)
     return TrackProofConfig(
         safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), require_dry_run=False, **safety)
     )

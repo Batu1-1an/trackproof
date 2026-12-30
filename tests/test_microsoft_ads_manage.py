@@ -452,7 +452,7 @@ def config(tmp_path):
     return TrackProofConfig(
         microsoft_ads=MicrosoftAdsConfig(developer_token="dt", client_id="app", customer_id=CUSTOMER, ad_account_id=ACCOUNT),
         safety=SafetyConfig(max_daily_budget=100.0, max_bid_increase_pct=100, require_dry_run=False,
-                            log_file=str(tmp_path / "audit.log")),
+                            two_phase_apply=False, log_file=str(tmp_path / "audit.log")),
     )
 
 

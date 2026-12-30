@@ -154,7 +154,7 @@ class SafetyConfig:
     # that has not completed a dry-run pass yet. Unlike require_dry_run
     # (which blocks real writes entirely), this only enforces the order:
     # preview first, apply second.
-    two_phase_apply: bool = False
+    two_phase_apply: bool = True
     # Approval cards: when the AI app shows TrackProof's approval card (MCP
     # Apps), only a click on the card applies a change, and
     # confirm_and_apply(dry_run=false) from the model is refused. True also
@@ -434,7 +434,7 @@ def load_config(config_path: str | None = None) -> TrackProofConfig:
             max_daily_budget=_number(safety_raw, "max_daily_budget", 50.0),
             max_bid_increase_pct=_number(safety_raw, "max_bid_increase_pct", 100),
             require_dry_run=_safety_flag(safety_raw, "require_dry_run", True, True),
-            two_phase_apply=_safety_flag(safety_raw, "two_phase_apply", False, True),
+            two_phase_apply=_safety_flag(safety_raw, "two_phase_apply", True, True),
             allow_chat_approval=_safety_flag(safety_raw, "allow_chat_approval", False, False),
             log_file=_text(safety_raw, "log_file", "~/.trackproof/audit.log"),
             blocked_operations=_operations(safety_raw, "blocked_operations"),

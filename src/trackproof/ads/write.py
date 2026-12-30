@@ -7528,4 +7528,6 @@ from trackproof.ads.assets import (  # noqa: E402
     _apply_update_callout,
     _apply_update_sitelink,
     _apply_update_structured_snippet,
+    draft_callouts,  # noqa: F401  (re-exported for callers and tests)
+    draft_structured_snippets,  # noqa: F401
 )

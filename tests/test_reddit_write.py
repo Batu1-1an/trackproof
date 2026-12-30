@@ -29,6 +29,7 @@ def _fresh_state(tmp_path):
 def _config(**safety) -> TrackProofConfig:
     kwargs = dict(
         max_daily_budget=50.0, max_bid_increase_pct=100, require_dry_run=False, log_file=_LOG_FILE,
+        two_phase_apply=False,
     )
     kwargs.update(safety)
     return TrackProofConfig(

@@ -342,7 +342,21 @@ def load_config(config_path: str | None = None) -> TrackProofConfig:
     protect_trackproof_home()
 
     if config_path is None:
-        config_path = os.environ.get("TRACKPROOF_CONFIG", "~/.trackproof/config.yaml")
+        configured = os.environ.get("TRACKPROOF_CONFIG")
+        if configured:
+            config_path = configured
+        else:
+            profile = os.environ.get("TRACKPROOF_PROFILE", "").strip()
+            if profile:
+                import re as _re
+
+                if not _re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", profile):
+                    raise ValueError(
+                        "TRACKPROOF_PROFILE must be a simple name (letters, digits, dot, dash, underscore)"
+                    )
+                config_path = f"~/.trackproof/profiles/{profile}.yaml"
+            else:
+                config_path = "~/.trackproof/config.yaml"
 
     path = _resolve_path(config_path)
     resolved = str(path)

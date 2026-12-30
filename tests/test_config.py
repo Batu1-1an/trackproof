@@ -133,3 +133,28 @@ def test_ads_client_omits_the_developer_token_when_none_is_configured(monkeypatc
         config_module.TrackProofConfig(ads=config_module.AdsConfig(developer_token="legacy"))
     )
     assert captured[-1]["developer_token"] == "legacy"
+
+
+class TestProfiles:
+    def test_profile_selects_config_under_profiles_dir(self, tmp_path, monkeypatch):
+        from trackproof.config import load_config
+
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.delenv("TRACKPROOF_CONFIG", raising=False)
+        profiles = tmp_path / ".trackproof" / "profiles"
+        profiles.mkdir(parents=True)
+        (profiles / "acme.yaml").write_text("ga4:\n  property_id: '42'\n")
+        monkeypatch.setenv("TRACKPROOF_PROFILE", "acme")
+        cfg = load_config()
+        assert cfg.ga4.property_id == "properties/42"
+        assert cfg.source_path.endswith("profiles/acme.yaml")
+
+    def test_invalid_profile_name_is_rejected(self, tmp_path, monkeypatch):
+        import pytest
+        from trackproof.config import load_config
+
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.delenv("TRACKPROOF_CONFIG", raising=False)
+        monkeypatch.setenv("TRACKPROOF_PROFILE", "../evil")
+        with pytest.raises(ValueError):
+            load_config()

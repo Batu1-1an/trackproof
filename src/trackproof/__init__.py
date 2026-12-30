@@ -48,6 +48,7 @@ Usage:
   trackproof microsoft-login      Sign in to Microsoft Advertising
   trackproof linkedin-login       Sign in to LinkedIn Ads
   trackproof meta-login           Store a Meta Ads access token
+  trackproof --profile NAME ...   Use ~/.trackproof/profiles/NAME.yaml for this run
   trackproof --version, -V        Print version and exit
   trackproof --help, -h           Show this help and exit
 
@@ -72,6 +73,15 @@ def main() -> None:
       trackproof --version, -V   Print version and exit.
     """
     args = sys.argv[1:]
+
+    if args and args[0] == "--profile":
+        if len(args) < 2:
+            print("trackproof: --profile needs a name (see ~/.trackproof/profiles/)", file=sys.stderr)
+            sys.exit(2)
+        import os as _os
+
+        _os.environ["TRACKPROOF_PROFILE"] = args[1]
+        args = args[2:]
 
     if args and args[0] in ("--help", "-h", "help"):
         print(HELP_TEXT, end="")

@@ -103,6 +103,18 @@ trackproof watch --interval 21600 --webhook https://hooks.slack.com/services/XXX
 
 Each run appends one JSON line to `~/.trackproof/watch.log` and writes `audit-<timestamp>.json` and `.html` files when `--report-dir` is set. Alert thresholds: score below `--min-score` or status `critical`.
 
+### Agency profiles (multiple clients)
+
+Keep one YAML file per client under `~/.trackproof/profiles/<name>.yaml` and select it per run (or in a client's MCP `env`):
+
+```bash
+cp config.yaml.example ~/.trackproof/profiles/acme.yaml
+trackproof --profile acme doctor
+# or: TRACKPROOF_PROFILE=acme python -m trackproof
+```
+
+Explicit `TRACKPROOF_CONFIG` still wins over `TRACKPROOF_PROFILE`. Give each profile its own `token_path` values if clients need separate logins.
+
 ## Configuration
 
 All settings live in `~/.trackproof/config.yaml`. See [`config.yaml.example`](config.yaml.example) for every key (Google OAuth, GA4 property, Ads customer ID, Reddit, Microsoft Advertising, safety caps).

@@ -25,3 +25,21 @@ def test_annotations_carry_idempotency_and_world_hints():
     assert server._WRITE.idempotent_hint is False
     assert server._LOCAL_READONLY.open_world_hint is False
     assert server._READONLY.open_world_hint is True
+
+
+@pytest.mark.asyncio
+async def test_flagship_tools_advertise_output_schemas():
+    async with Client(server.mcp) as client:
+        tools = {t.name: t for t in await client.list_tools()}
+    for name in ("run_tracking_audit", "consent_mode_check", "reconcile_orders"):
+        schema = tools[name].outputSchema
+        assert schema and schema.get("type") == "object", name
+        assert "error" in schema.get("properties", {}), name
+
+
+@pytest.mark.asyncio
+async def test_consent_mode_check_validates_against_its_schema():
+    async with Client(server.mcp) as client:
+        result = await client.call_tool("consent_mode_check", {"html": "<script>gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});</script>"}, raise_on_error=False)
+    assert not result.is_error
+    assert result.structured_content["status"] in ("ok", "warning", "error")

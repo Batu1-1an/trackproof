@@ -38,6 +38,53 @@ _DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True, idem
 _LOCAL_READONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 _LOCAL_WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
+# Structured output schemas advertised for the flagship audit tools. They are
+# permissive at the top level (an {"error": ...} result still validates as an
+# object) while documenting the fields every result carries.
+_TRACKING_AUDIT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "generated_at": {"type": "string"},
+        "score": {"type": "integer", "minimum": 0, "maximum": 100},
+        "status": {"type": "string", "enum": ["healthy", "warning", "critical"]},
+        "checked": {"type": "object"},
+        "findings": {"type": "array", "items": {"type": "object"}},
+        "next_steps": {"type": "array", "items": {"type": "string"}},
+        "context": {"type": "object"},
+        "sections": {"type": "object"},
+        "error": {"type": "string"},
+        "hint": {"type": "string"},
+    },
+}
+_CONSENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "source": {"type": "string"},
+        "status": {"type": "string"},
+        "mode_guess": {"type": "string"},
+        "consent_default": {"type": ["object", "null"]},
+        "consent_update": {"type": ["object", "null"]},
+        "cmp_detected": {"type": "array", "items": {"type": "string"}},
+        "findings": {"type": "array", "items": {"type": "object"}},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "integer"},
+        "warnings": {"type": "integer"},
+        "error": {"type": "string"},
+    },
+}
+_RECONCILE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "status": {"type": "string", "enum": ["ok", "warning", "error"]},
+        "totals": {"type": "object"},
+        "columns": {"type": "object"},
+        "daily": {"type": "array", "items": {"type": "object"}},
+        "skipped_rows": {"type": "integer"},
+        "insights": {"type": "array", "items": {"type": "string"}},
+        "error": {"type": "string"},
+    },
+}
+
 # Toolset taxonomy: every tool carries exactly one of these tags (or "core",
 # which survives every TRACKPROOF_TOOLSETS selection — health_check and
 # confirm_and_apply must always be callable). Shared contract with TrackProof
@@ -3329,7 +3376,7 @@ def check_key_event_imports(
     )
 
 
-@_tool(title="Reconcile orders with platform conversions", annotations=_LOCAL_READONLY, tags={"tracking"})
+@_tool(title="Reconcile orders with platform conversions", annotations=_LOCAL_READONLY, tags={"tracking"}, output_schema=_RECONCILE_SCHEMA)
 @_safe
 def reconcile_orders(
     orders_csv_path: str = "",
@@ -3373,7 +3420,7 @@ def reconcile_orders(
     )
 
 
-@_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking"})
+@_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking"}, output_schema=_CONSENT_SCHEMA)
 @_safe
 def consent_mode_check(html: str = "", url: str = "", code_path: str = "") -> dict:
     """Check Consent Mode v2 gaps in a page snippet, a URL or a local code folder.
@@ -13456,7 +13503,7 @@ if _os.getenv("TRACKPROOF_DEBUG_TOOLS", "").lower() in ("1", "true", "yes", "on"
         pass
 
 
-@_tool(title="Tracking audit", annotations=_READONLY, tags={"tracking"})
+@_tool(title="Tracking audit", annotations=_READONLY, tags={"tracking"}, output_schema=_TRACKING_AUDIT_SCHEMA)
 @_safe
 def run_tracking_audit(
     date_range_start: str = "",

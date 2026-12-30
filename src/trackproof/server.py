@@ -45,6 +45,7 @@ TOOLSETS: dict[str, str] = {
     "ads": "Google Ads reads, writes, and planning",
     "ga4": "Google Analytics reads and key events",
     "tracking": "Cross-channel attribution and tracking code",
+    "audit": "Recommended tracking-audit starter set (tracking + gtm + ga4 + gsc + web)",
     "gtm": "Google Tag Manager reads and (opt-in) writes",
     "gsc": "Search Console reads",
     "web": "PageSpeed / web performance",
@@ -3319,7 +3320,7 @@ def check_key_event_imports(
     )
 
 
-@_tool(title="Tracking coverage audit", annotations=_READONLY, tags={"gtm"})
+@_tool(title="Tracking coverage audit", annotations=_READONLY, tags={"gtm", "tracking"})
 @_safe
 def audit_event_coverage(
     expected_events: list[str],
@@ -13399,6 +13400,9 @@ def _apply_toolsets_env() -> None:
         )
     if "ads:write" in requested:
         requested.add("ads:read")
+    if "audit" in requested:
+        requested.discard("audit")
+        requested |= {"tracking", "gtm", "ga4", "gsc", "web"}
     global _ENABLED_TAGS
     _ENABLED_TAGS = requested | {"core"}
     mcp.enable(tags=_ENABLED_TAGS, only=True)
@@ -13436,6 +13440,21 @@ _PLATFORM_SETUP: dict[str, tuple[Callable, str]] = {
         "Microsoft Advertising: add a `microsoft_ads` section with your developer token and "
         "Entra app's client_id to the config (see config.yaml.example), then run "
         "`trackproof microsoft-login`.",
+    ),
+    "gsc": (
+        lambda config: bool(config.gsc.site_url),
+        "Search Console: pin gsc.site_url in ~/.trackproof/config.yaml (or pass site_url per call after "
+        "selecting it with TRACKPROOF_TOOLSETS=gsc).",
+    ),
+    "gtm": (
+        lambda config: bool(config.gtm.account_id and config.gtm.container_id),
+        "Tag Manager: pin gtm.account_id and gtm.container_id in ~/.trackproof/config.yaml (or pass them "
+        "per call after selecting it with TRACKPROOF_TOOLSETS=gtm).",
+    ),
+    "merchant": (
+        lambda config: bool(config.merchant.account_id),
+        "Merchant Center: set merchant.account_id in ~/.trackproof/config.yaml (or pass account_id per "
+        "call after selecting it with TRACKPROOF_TOOLSETS=merchant).",
     ),
 }
 

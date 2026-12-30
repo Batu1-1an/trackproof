@@ -418,16 +418,16 @@ def _requested_scopes(config: TrackProofConfig) -> list[str]:
             return any(item == toolset or item.startswith(toolset + ":") for item in selected)
 
         scopes = []
-        if wants("ga4") or wants("tracking"):
+        if wants("ga4") or wants("tracking") or wants("audit"):
             scopes += [
                 "https://www.googleapis.com/auth/analytics.readonly",
                 "https://www.googleapis.com/auth/analytics.edit",
             ]
-        if wants("ads") or wants("tracking"):
+        if wants("ads") or wants("tracking") or wants("audit"):
             scopes.append("https://www.googleapis.com/auth/adwords")
-        if wants("gtm"):
+        if wants("gtm") or wants("audit"):
             scopes.append("https://www.googleapis.com/auth/tagmanager.readonly")
-        if wants("gsc"):
+        if wants("gsc") or wants("audit"):
             scopes.append("https://www.googleapis.com/auth/webmasters.readonly")
         if wants("merchant") or config.merchant.account_id:
             scopes.append("https://www.googleapis.com/auth/content")

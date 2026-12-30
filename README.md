@@ -70,7 +70,7 @@ Then ask your assistant to run `health_check`.
 
 All settings live in `~/.trackproof/config.yaml`. See [`config.yaml.example`](config.yaml.example) for every key (Google OAuth, GA4 property, Ads customer ID, Reddit, Microsoft Advertising, safety caps).
 
-Expose only part of the catalogue with `TRACKPROOF_TOOLSETS`, for example `ads:read,ga4,tracking`. Available toolsets: `ads` (`ads:read`, `ads:write`, `ads:plan`), `ga4`, `tracking`, `gtm`, `gsc`, `web`, `merchant`, `reddit`, `microsoft_ads`, `linkedin_ads`, `meta_ads`. `health_check`, `confirm_and_apply` and `discard_change` are always included.
+Expose only part of the catalogue with `TRACKPROOF_TOOLSETS`, for example `ads:read,ga4,tracking`. Available toolsets: `audit` (recommended starter: `tracking` + `gtm` + `ga4` + `gsc` + `web`), `ads` (`ads:read`, `ads:write`, `ads:plan`), `ga4`, `tracking`, `gtm`, `gsc`, `web`, `merchant`, `reddit`, `microsoft_ads`, `linkedin_ads`, `meta_ads`. Tools for unconfigured Google surfaces (GSC, GTM, Merchant) are hidden by default until you configure them. `health_check`, `confirm_and_apply` and `discard_change` are always included.
 
 ## Project structure
 

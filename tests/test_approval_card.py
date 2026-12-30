@@ -2,7 +2,6 @@
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
 from fastmcp import Client
 from mcp.client import advertise
 
@@ -51,6 +50,7 @@ async def _draft(client) -> tuple[str, str, object]:
     return meta.get("plan_id"), meta.get("code"), result
 
 
+@pytest.mark.asyncio
 async def test_write_tools_declare_the_card_and_the_resource_serves_it():
     async with Client(server.mcp) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
@@ -59,10 +59,11 @@ async def test_write_tools_declare_the_card_and_the_resource_serves_it():
     assert tools["pause_entity"].meta["ui"]["resourceUri"] == CARD_URI
     assert "ui" not in (tools["get_campaign_performance"].meta or {})
     assert "ui" not in (tools["confirm_and_apply"].meta or {})
-    assert resource.mimeType == "text/html;profile=mcp-app"
+    assert resource.mime_type == "text/html;profile=mcp-app"
     assert resource.text == card_html()
 
 
+@pytest.mark.asyncio
 async def test_apps_without_cards_keep_the_chat_flow():
     async with Client(server.mcp) as client:
         names = [tool.name for tool in await client.list_tools()]
@@ -84,6 +85,7 @@ async def test_apps_without_cards_keep_the_chat_flow():
         assert "does not match" in refused.structured_content["error"]
 
 
+@pytest.mark.asyncio
 async def test_card_apps_get_the_code_only_in_meta_and_the_model_cannot_apply():
     async with Client(server.mcp, extensions=CARDS) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
@@ -107,6 +109,7 @@ async def test_card_apps_get_the_code_only_in_meta_and_the_model_cannot_apply():
         assert dry_run.structured_content.get("status") != "APPROVE_ON_CARD"
 
 
+@pytest.mark.asyncio
 async def test_the_card_result_asks_for_the_pointer_first():
     """Apps draw the card above the AI's reply. A pointer at the end of a long
     reply sends the user scrolling back up, so the result asks for it as the
@@ -121,6 +124,7 @@ async def test_the_card_result_asks_for_the_pointer_first():
     assert "Summarize the change" not in instructions
 
 
+@pytest.mark.asyncio
 async def test_chat_approval_switch_lets_the_model_apply_again(tmp_path):
     runtime.set_default_config(_config(tmp_path, allow_chat_approval=True))
     async with Client(server.mcp, extensions=CARDS) as client:
@@ -133,6 +137,7 @@ async def test_chat_approval_switch_lets_the_model_apply_again(tmp_path):
     assert applied.structured_content.get("status") != "APPROVE_ON_CARD"
 
 
+@pytest.mark.asyncio
 async def test_a_card_click_without_the_extension_declaration_still_works():
     """The Claude iOS app sends the card's click without declaring MCP Apps.
     The click carries the card's code, which is what authorises it."""
@@ -147,6 +152,7 @@ async def test_a_card_click_without_the_extension_declaration_still_works():
     assert "only be called" not in str(tested.content)
 
 
+@pytest.mark.asyncio
 async def test_the_card_needs_the_matching_code():
     async with Client(server.mcp, extensions=CARDS) as client:
         plan_id, code, _ = await _draft(client)
@@ -163,6 +169,7 @@ async def test_the_card_needs_the_matching_code():
     assert get_plan(plan_id) is not None
 
 
+@pytest.mark.asyncio
 async def test_the_card_runs_a_click_through_confirm_and_apply(monkeypatch):
     import trackproof.ads.write as write
 
@@ -185,6 +192,7 @@ async def test_the_card_runs_a_click_through_confirm_and_apply(monkeypatch):
     assert calls == [(plan_id, True, True), (plan_id, False, True)]
 
 
+@pytest.mark.asyncio
 async def test_irreversible_changes_need_the_tick_on_the_card(monkeypatch):
     import trackproof.ads.write as write
 
@@ -204,6 +212,7 @@ async def test_irreversible_changes_need_the_tick_on_the_card(monkeypatch):
     assert ticked.structured_content["status"] == "APPLIED"
 
 
+@pytest.mark.asyncio
 async def test_discard_removes_the_plan():
     async with Client(server.mcp, extensions=CARDS) as client:
         plan_id, code, _ = await _draft(client)
@@ -221,6 +230,7 @@ def _log() -> list[dict]:
 
 
 @pytest.mark.parametrize("extensions", [CARDS, []])
+@pytest.mark.asyncio
 async def test_a_draft_can_be_discarded_from_the_chat(extensions):
     plan = _plan(customer_id="1234567890")
     async with Client(server.mcp, extensions=extensions) as client:
@@ -230,14 +240,15 @@ async def test_a_draft_can_be_discarded_from_the_chat(extensions):
 
     # Its own result, no card: there is nothing to approve about it.
     assert "ui" not in (tools["discard_change"].meta or {})
-    assert tools["discard_change"].annotations.readOnlyHint is False
-    assert tools["discard_change"].annotations.destructiveHint is False
+    assert tools["discard_change"].annotations.read_only_hint is False
+    assert tools["discard_change"].annotations.destructive_hint is False
     assert done["status"] == "DISCARDED" and done["operation"] == "pause_entity"
     assert get_plan(plan.plan_id) is None
     assert again["status"] == "NOT_PENDING" and "still in the account" in again["message"]
     assert [entry["result"] for entry in _log()] == ["discarded"]
 
 
+@pytest.mark.asyncio
 async def test_a_discarded_draft_cannot_be_applied_from_its_card():
     async with Client(server.mcp, extensions=CARDS) as client:
         plan_id, code, _ = await _draft(client)
@@ -247,6 +258,7 @@ async def test_a_discarded_draft_cannot_be_applied_from_its_card():
     assert result.structured_content["status"] == "NOT_PENDING"
 
 
+@pytest.mark.asyncio
 async def test_a_plan_being_applied_is_not_reported_as_discarded():
     """The apply claims the plan first; a discard that comes a moment later
     must not tell the user that nothing will happen."""
@@ -257,6 +269,7 @@ async def test_a_plan_being_applied_is_not_reported_as_discarded():
     assert approval.discard_plan(runtime.current_config(), plan.plan_id) is None
 
 
+@pytest.mark.asyncio
 async def test_the_card_asks_whether_its_change_is_still_open():
     async with Client(server.mcp, extensions=CARDS) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
@@ -268,7 +281,7 @@ async def test_the_card_asks_whether_its_change_is_still_open():
         closed = await client.call_tool(STATE_TOOL, ask)
 
     assert tools[STATE_TOOL].meta["ui"]["visibility"] == ["app"]
-    assert tools[STATE_TOOL].annotations.readOnlyHint is True
+    assert tools[STATE_TOOL].annotations.read_only_hint is True
     meta = result.meta[META_KEY]
     assert meta["state_tool"] == STATE_TOOL and meta["drafted_at"]
     assert still_open.structured_content == {"status": "PENDING"}
@@ -276,6 +289,7 @@ async def test_the_card_asks_whether_its_change_is_still_open():
     assert closed.structured_content == {"status": "NOT_PENDING"}
 
 
+@pytest.mark.asyncio
 async def test_apps_without_cards_are_not_offered_the_cards_question():
     async with Client(server.mcp) as client:
         names = [tool.name for tool in await client.list_tools()]
@@ -283,6 +297,7 @@ async def test_apps_without_cards_are_not_offered_the_cards_question():
     assert STATE_TOOL not in server._offered_tool_names()
 
 
+@pytest.mark.asyncio
 async def test_a_passed_test_run_says_how_this_app_applies(tmp_path):
     """In an app with cards only the card applies, so sending the AI back to
     confirm_and_apply would end in a refusal."""

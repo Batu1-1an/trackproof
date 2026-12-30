@@ -266,7 +266,7 @@ class TestBrandToolRegistration:
         tools = {t.name: t for t in await mcp.list_tools()}
         for name in ("suggest_brands", "check_brand_names"):
             tool = tools[name]
-            assert tool.annotations.readOnlyHint is True, name
+            assert tool.annotations.read_only_hint is True, name
             assert set(tool.tags) - {"ads:read", "ads:write", "ads:plan"} == {"ads"}, name
 
     @pytest.mark.asyncio

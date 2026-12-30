@@ -261,7 +261,7 @@ async def test_the_picture_goes_to_the_card_and_not_into_the_text(web):
     plan = _reddit("IMAGE", [{**ITEM, "media_url": "https://e.com/a.png"}])
     async with Client(server.mcp, extensions=CARDS) as client:
         tool = {t.name: t for t in await client.list_tools()}[cp.PICTURE_TOOL]
-        assert tool.meta["ui"]["visibility"] == ["app"] and tool.annotations.readOnlyHint is True
+        assert tool.meta["ui"]["visibility"] == ["app"] and tool.annotations.read_only_hint is True
         result = await client.call_tool(cp.PICTURE_TOOL, {"plan_id": plan.plan_id, "code": approval_code(plan)})
     data = result.structured_content["data"]
     assert base64.b64decode(data) == png()

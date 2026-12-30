@@ -261,7 +261,7 @@ def test_the_tools_are_registered_under_the_ga4_toolset():
 
     tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
     assert "ga4" in tools["list_ga4_audiences"].tags and "ga4" in tools["draft_ga4_audience"].tags
-    assert tools["draft_ga4_audience"].annotations.destructiveHint
+    assert tools["draft_ga4_audience"].annotations.destructive_hint
 
 
 def test_archive_sends_the_request_googles_client_accepts(config):

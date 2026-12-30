@@ -437,7 +437,7 @@ class TestToolsets:
             subsets = tags & set(ADS_SUBSETS)
             if "ads" in tags:
                 assert len(subsets) == 1, f"{tool.name}: ads subsets {subsets or 'MISSING'}"
-                writes = not (tool.annotations and tool.annotations.readOnlyHint)
+                writes = not (tool.annotations and tool.annotations.read_only_hint)
                 assert ("ads:write" in subsets) == writes, f"{tool.name}: {subsets} vs readOnly"
             else:
                 # Only tracking tools borrow an Ads subset: the Ads/Analytics
@@ -446,7 +446,7 @@ class TestToolsets:
                 assert len(subsets) <= 1, f"{tool.name}: {subsets}"
                 if subsets:
                     assert "tracking" in tags, tool.name
-                    writes = not (tool.annotations and tool.annotations.readOnlyHint)
+                    writes = not (tool.annotations and tool.annotations.read_only_hint)
                     assert subsets == ({"ads:write"} if writes else {"ads:read"}), f"{tool.name}: {subsets}"
 
     @pytest.mark.asyncio
@@ -462,7 +462,7 @@ class TestToolsets:
             assert "draft_campaign" not in tools
             assert "discover_keywords" not in tools
             assert "run_ga4_report" not in tools
-            writes = {n for n, t in tools.items() if not t.annotations.readOnlyHint}
+            writes = {n for n, t in tools.items() if not t.annotations.read_only_hint}
             # Core tools: they act on a draft, and this selection has none to make.
             assert writes == {"confirm_and_apply", "discard_change"}
         finally:

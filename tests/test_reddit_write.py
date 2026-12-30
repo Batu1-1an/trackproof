@@ -1207,14 +1207,14 @@ class TestServerWrappers:
         assert len(reddit) >= 20
         for tool in reddit:
             assert set(tool.tags) == {"reddit"}, tool.name
-        writes = {t.name for t in reddit if not t.annotations.readOnlyHint}
+        writes = {t.name for t in reddit if not t.annotations.read_only_hint}
         assert writes == {
             "pause_reddit_entity", "enable_reddit_entity", "remove_reddit_entity",
             "update_reddit_campaign", "update_reddit_ad_group", "update_reddit_ad",
             "draft_reddit_campaign", "draft_reddit_ad_group", "draft_reddit_ad",
             "draft_reddit_custom_audience",
         }
-        destructive = {t.name for t in reddit if t.annotations.destructiveHint}
+        destructive = {t.name for t in reddit if t.annotations.destructive_hint}
         assert destructive == {"remove_reddit_entity"}
 
     @pytest.mark.asyncio

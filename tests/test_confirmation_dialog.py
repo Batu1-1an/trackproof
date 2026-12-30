@@ -15,8 +15,6 @@ from trackproof.safety.approval import (
 )
 from trackproof.safety.preview import ChangePlan, store_plan
 
-pytestmark = pytest.mark.asyncio
-
 CARDS = [advertise(UI_EXTENSION_ID, {"mimeTypes": ["text/html;profile=mcp-app"]})]
 
 
@@ -80,6 +78,7 @@ async def _apply(plan_id, **kwargs):
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.asyncio
 async def test_a_confirmed_dialog_applies(fake_apply, mode):
     plan_id = _plan()
     status, asked = await _apply(plan_id, answer={"apply": True}, mode=mode)
@@ -90,6 +89,7 @@ async def test_a_confirmed_dialog_applies(fake_apply, mode):
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.asyncio
 async def test_a_declined_dialog_changes_nothing(fake_apply, mode):
     result, asked = await _call(_plan(), answer=ElicitResult(action="decline"), mode=mode)
 
@@ -100,6 +100,7 @@ async def test_a_declined_dialog_changes_nothing(fake_apply, mode):
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.asyncio
 async def test_accept_without_the_tick_says_so(fake_apply, mode):
     """Seen live 2026-11-08: Accept with the box unticked looked like a decline."""
     result, _ = await _call(_plan(), answer={"apply": False}, mode=mode)
@@ -110,6 +111,7 @@ async def test_accept_without_the_tick_says_so(fake_apply, mode):
     assert fake_apply == []
 
 
+@pytest.mark.asyncio
 async def test_irreversible_changes_need_both_ticks(fake_apply):
     result, _ = await _call(_plan(requires_double_confirm=True), answer={"apply": True})
     assert result["status"] == "NOT_CONFIRMED"
@@ -123,6 +125,7 @@ async def test_irreversible_changes_need_both_ticks(fake_apply):
 
 
 @pytest.mark.parametrize("spelling", ["off", "OFF", "f", "n", "no", "0", "false", " false ", 0, 0.0])
+@pytest.mark.asyncio
 async def test_every_spelling_of_a_real_apply_gets_the_dialog(fake_apply, spelling):
     """dry_run="off" reached the real apply without the dialog: the tool
     reads it as False, the dialog check only knew "false", "0" and "no"."""
@@ -148,23 +151,27 @@ def test_an_unreadable_dry_run_counts_as_a_real_apply():
     assert server._wants_real_apply({"dry_run": None}) is True
 
 
+@pytest.mark.asyncio
 async def test_apps_without_dialogs_keep_the_chat_flow(fake_apply):
     status, _ = await _apply(_plan())
     assert status == "APPLIED"
 
 
+@pytest.mark.asyncio
 async def test_dry_runs_are_never_asked(fake_apply):
     status, asked = await _apply(_plan(), answer={"apply": False}, dry_run=True)
     assert status == "DRY_RUN_SUCCESS"
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_card_apps_get_the_card_not_a_dialog(fake_apply):
     status, asked = await _apply(_plan(), answer={"apply": True}, extensions=CARDS)
     assert status == "APPROVE_ON_CARD"
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_chat_approval_switch_skips_the_dialog(fake_apply, tmp_path):
     runtime.set_default_config(_config(tmp_path, allow_chat_approval=True))
     status, asked = await _apply(_plan(), answer={"apply": False})
@@ -172,12 +179,14 @@ async def test_chat_approval_switch_skips_the_dialog(fake_apply, tmp_path):
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_no_dialog_before_the_required_dry_run(fake_apply, tmp_path):
     runtime.set_default_config(_config(tmp_path, two_phase_apply=True))
     _status, asked = await _apply(_plan(), answer={"apply": True})
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_no_dialog_for_an_operation_blocked_after_the_draft(fake_apply, tmp_path):
     """confirm_and_apply refuses it with BLOCKED; the user is not asked to approve it first."""
     runtime.set_default_config(_config(tmp_path, blocked_operations=["pause_entity"]))
@@ -185,6 +194,7 @@ async def test_no_dialog_for_an_operation_blocked_after_the_draft(fake_apply, tm
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_hosted_servers_skip_the_dialog_on_the_older_protocol(fake_apply):
     runtime.set_deployment_mode("server")
     status, asked = await _apply(_plan(), answer={"apply": False}, mode="legacy")
@@ -192,6 +202,7 @@ async def test_hosted_servers_skip_the_dialog_on_the_older_protocol(fake_apply):
     assert asked == []
 
 
+@pytest.mark.asyncio
 async def test_stable_keys_still_seal_the_round_trip(fake_apply):
     server.set_request_state_keys([b"k" * 32])
     status, asked = await _apply(_plan(), answer={"apply": True})
@@ -199,6 +210,7 @@ async def test_stable_keys_still_seal_the_round_trip(fake_apply):
     assert asked
 
 
+@pytest.mark.asyncio
 async def test_a_late_answer_explains_itself_and_changes_nothing(fake_apply):
     """An answer after the dialog expired came back as the SDK's bare
     "Invalid or expired requestState" (HTTP 400). It is now a result that
@@ -326,6 +338,7 @@ def test_the_boxes_carry_their_meaning():
     assert ApplyConfirmation.model_json_schema()["properties"].keys() == {"apply"}
 
 
+@pytest.mark.asyncio
 async def test_an_unanswered_dialog_does_not_hang_the_next_call(fake_apply):
     """An app that declares dialogs, receives one and never answers it (seen
     with a customer's agent, 2026-10-21) used to wait until its own timeout on
@@ -360,6 +373,7 @@ async def test_an_unanswered_dialog_does_not_hang_the_next_call(fake_apply):
     assert status == "APPLIED" and asked
 
 
+@pytest.mark.asyncio
 async def test_a_declined_dialog_is_asked_again_next_time(fake_apply):
     plan_id = _plan()
     status, _ = await _apply(plan_id, answer={"apply": False})
@@ -368,6 +382,7 @@ async def test_a_declined_dialog_is_asked_again_next_time(fake_apply):
     assert status == "APPLIED" and asked
 
 
+@pytest.mark.asyncio
 async def test_the_dry_run_announces_the_dialog_only_where_one_follows(fake_apply):
     plan_id = _plan()
     async with Client(server.mcp, elicitation_handler=_answering({"apply": True}, [])) as client:

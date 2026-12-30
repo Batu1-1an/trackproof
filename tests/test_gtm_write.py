@@ -1177,8 +1177,8 @@ class TestServerRegistration:
                      "draft_delete_gtm_entity", "draft_publish_gtm_workspace",
                      "draft_rollback_gtm_version", "get_gtm_version_diff"):
             assert tools[name].tags == {"gtm"}, name
-        assert tools["draft_delete_gtm_entity"].annotations.destructiveHint
-        assert tools["draft_publish_gtm_workspace"].annotations.destructiveHint
+        assert tools["draft_delete_gtm_entity"].annotations.destructive_hint
+        assert tools["draft_publish_gtm_workspace"].annotations.destructive_hint
         assert tools["draft_rollback_gtm_version"].annotations.destructive_hint
         assert tools["get_gtm_version_diff"].annotations.read_only_hint
 

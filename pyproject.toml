@@ -57,3 +57,7 @@ build-backend = "uv_build"
 # component JSON the server sends must come from the same release.
 views = ["prefab-ui==0.21.1"]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "prefab-ui==0.21.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

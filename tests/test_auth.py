@@ -249,3 +249,46 @@ class TestTokenFilePermissions:
         assert result is not fresh_consent and result.valid
         assert token_path.read_text() == before
         assert stat.S_IMODE(token_path.stat().st_mode) == 0o600
+
+
+class TestRequestedScopes:
+    def test_full_toolset_uses_base_scopes_without_merchant_content(self, monkeypatch):
+        from trackproof.auth import _requested_scopes
+        from trackproof.config import MerchantConfig, TrackProofConfig
+
+        monkeypatch.delenv("TRACKPROOF_TOOLSETS", raising=False)
+        scopes = _requested_scopes(TrackProofConfig())
+        assert "https://www.googleapis.com/auth/content" not in scopes
+        assert "https://www.googleapis.com/auth/adwords" in scopes
+
+        scopes = _requested_scopes(TrackProofConfig(merchant=MerchantConfig(account_id="123")))
+        assert "https://www.googleapis.com/auth/content" in scopes
+
+    def test_toolsets_limit_the_requested_scopes(self, monkeypatch):
+        from trackproof.auth import _requested_scopes
+        from trackproof.config import TrackProofConfig
+
+        monkeypatch.setenv("TRACKPROOF_TOOLSETS", "ga4")
+        scopes = _requested_scopes(TrackProofConfig())
+        assert "https://www.googleapis.com/auth/analytics.readonly" in scopes
+        assert "https://www.googleapis.com/auth/adwords" not in scopes
+        assert "https://www.googleapis.com/auth/content" not in scopes
+
+        monkeypatch.setenv("TRACKPROOF_TOOLSETS", "ads:read,merchant")
+        scopes = _requested_scopes(TrackProofConfig())
+        assert "https://www.googleapis.com/auth/adwords" in scopes
+        assert "https://www.googleapis.com/auth/content" in scopes
+        assert "https://www.googleapis.com/auth/analytics.edit" not in scopes
+
+    def test_write_scopes_only_when_opted_in(self, monkeypatch):
+        from trackproof.auth import _requested_scopes
+        from trackproof.config import GscConfig, GtmConfig, TrackProofConfig
+
+        monkeypatch.setenv("TRACKPROOF_TOOLSETS", "gtm,gsc")
+        cfg = TrackProofConfig(
+            gtm=GtmConfig(write_enabled=True, allow_custom_html=True),
+            gsc=GscConfig(write_enabled=True),
+        )
+        scopes = _requested_scopes(cfg)
+        assert any("tagmanager" in s for s in scopes)
+        assert len([s for s in scopes if "webmasters" in s]) >= 1

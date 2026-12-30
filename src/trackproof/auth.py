@@ -395,15 +395,49 @@ def get_meta_ads_credentials(config: TrackProofConfig) -> MetaCredentials:
 
 
 def _requested_scopes(config: TrackProofConfig) -> list[str]:
-    """Scopes for the shared local token: the base set, plus the GTM and
-    Search Console write scopes only when the user opted in via
-    ``gtm.write_enabled`` / ``gsc.write_enabled``."""
-    scopes = list(_ALL_SCOPES)
+    """Least-privilege scopes for the shared local token.
+
+    Without ``TRACKPROOF_TOOLSETS`` the full base set is requested so the
+    default catalogue works after one consent (the wizard relies on this).
+    With ``TRACKPROOF_TOOLSETS`` set, only scopes for the selected toolsets
+    are requested; Merchant ``content`` is also limited to setups that
+    configured a Merchant account or selected the merchant toolset. GTM and
+    Search Console write scopes are added only when the user opted in via
+    ``gtm.write_enabled`` / ``gsc.write_enabled``.
+    """
+    import os
+
+    raw = os.environ.get("TRACKPROOF_TOOLSETS", "").strip()
+    selected = {part.strip().lower() for part in raw.split(",") if part.strip()} if raw else None
+    if selected is None:
+        scopes = list(_ALL_SCOPES)
+        if not config.merchant.account_id:
+            scopes = [s for s in scopes if s != "https://www.googleapis.com/auth/content"]
+    else:
+        def wants(toolset: str) -> bool:
+            return any(item == toolset or item.startswith(toolset + ":") for item in selected)
+
+        scopes = []
+        if wants("ga4") or wants("tracking"):
+            scopes += [
+                "https://www.googleapis.com/auth/analytics.readonly",
+                "https://www.googleapis.com/auth/analytics.edit",
+            ]
+        if wants("ads") or wants("tracking"):
+            scopes.append("https://www.googleapis.com/auth/adwords")
+        if wants("gtm"):
+            scopes.append("https://www.googleapis.com/auth/tagmanager.readonly")
+        if wants("gsc"):
+            scopes.append("https://www.googleapis.com/auth/webmasters.readonly")
+        if wants("merchant") or config.merchant.account_id:
+            scopes.append("https://www.googleapis.com/auth/content")
+        if not scopes:
+            scopes = ["https://www.googleapis.com/auth/analytics.readonly"]
     if config.gtm.write_enabled:
         scopes += _GTM_WRITE_SCOPES
     if config.gsc.write_enabled:
         scopes += _GSC_WRITE_SCOPES
-    return scopes
+    return list(dict.fromkeys(scopes))
 
 
 def _oauth_flow(

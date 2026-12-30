@@ -1,14 +1,15 @@
 # TrackProof
 
-MCP server connecting Google Ads + Reddit Ads + GA4 into one AI-driven feedback loop inside your IDE.
+Self-hosted MCP server for auditing ad tracking and managing ads across Google Ads, Microsoft Advertising, Reddit Ads, LinkedIn Ads, Meta Ads, GA4, Search Console, Tag Manager, Merchant Center and PageSpeed.
 
 ## Quick Reference
 
 ```bash
-uv sync                  # Install dependencies
-uv run trackproof init       # Interactive setup wizard
-uv run trackproof            # Start MCP server
-pytest                   # Run tests
+uv sync --extra dev      # Install runtime and dev dependencies
+uv run trackproof init   # Interactive setup wizard
+uv run trackproof        # Start MCP server
+uv run pytest            # Run tests
+uv run ruff check src/trackproof scripts tests && uv run mypy
 python scripts/sync-rules.py  # Sync rules: .cursor/rules/ -> .claude/rules/
 ```
 
@@ -23,12 +24,15 @@ src/trackproof/
 ├── cli.py             # Interactive setup wizard (own Google Cloud project + auto-discovery)
 ├── crossref.py        # Cross-reference tools (GA4 + Ads combined)
 ├── tracking.py        # Tracking validation + code generation
-├── ga4/               # GA4 Data + Admin API (reports, realtime, events)
+├── ga4/               # GA4 Data + Admin API (reports, realtime, events, opt-in writes)
+├── ga4/ gsc/ gtm/ merchant/  # Google Search Console, Tag Manager, Merchant Center
 ├── ads/               # Google Ads API (read, write, GAQL, forecasting, PMax, recommendations)
 ├── reddit/            # Reddit Ads API v3 (own OAuth app, REST client, reads, PAUSED-creating writes)
 ├── linkedin_ads/      # LinkedIn Ads (Marketing API: member sign-in, reads, analytics, drafts)
 ├── meta_ads/          # Meta Ads (Marketing API on the Graph API: pasted token, read-only)
 ├── microsoft_ads/     # Microsoft Advertising (REST v13, Entra sign-in, reads, reports, campaign management)
+├── views/             # MCP Apps dashboards (optional `views` extra)
+├── rules/             # Bundled orchestration rules and slash commands
 └── safety/            # Guards, previews, audit logging
 ```
 
@@ -50,7 +54,7 @@ That file is the complete guide for combining TrackProof's tools. It covers:
 
 - Two-step writes: draft -> preview -> confirm_and_apply
 - dry_run=true by default; require_dry_run in config overrides
-- two_phase_apply in config: real applies refused (DRY_RUN_REQUIRED) until the plan had one dry-run pass; always on for cloud tenants
+- two_phase_apply in config: real applies refused (DRY_RUN_REQUIRED) until the plan had one dry-run pass
 - Google Ads dry runs send the exact mutates with validate_only=True (nothing executes)
 - Budget caps enforced; bid raises capped by max_bid_increase_pct (Google Ads and Reddit)
 - New campaigns/ads created as PAUSED; new Google Ads ad groups are enabled but cannot serve until an ad is enabled
@@ -66,4 +70,5 @@ That file is the complete guide for combining TrackProof's tools. It covers:
 | `.mcp.json` | MCP auto-discovery for this project |
 | `.cursor/rules/trackproof.mdc` | Canonical rules source (Cursor format) |
 | `config.yaml.example` | Documented config template |
-| `scripts/sync-rules.py` | Keeps .claude/rules/ in sync with .cursor/rules/ |
+| `scripts/sync-rules.py` | Keeps .claude/rules/ and src/trackproof/rules/ in sync with .cursor/rules/ (`--check` in CI) |
+| `TASKS.md` | Audit findings and prioritized task list |

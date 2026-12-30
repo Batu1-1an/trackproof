@@ -7,10 +7,10 @@ Thanks for your interest in contributing. TrackProof is early-stage and contribu
 ```bash
 git clone https://github.com/Batu1-1an/trackproof.git
 cd trackproof
-uv sync --all-extras
+uv sync --extra dev
 ```
 
-This installs both runtime and dev dependencies (`pytest`, `pytest-asyncio`).
+This installs runtime and dev dependencies (`pytest`, `pytest-asyncio`, `ruff`, `mypy`, `pytest-cov`).
 
 ## Running Tests
 
@@ -18,7 +18,15 @@ This installs both runtime and dev dependencies (`pytest`, `pytest-asyncio`).
 uv run pytest
 ```
 
-Tests in `tests/` cover config loading and safety guards. Integration tests against live Google APIs require credentials and are not run in CI.
+The suite in `tests/` is fully offline: API clients are faked. Live Google, Microsoft, Reddit, LinkedIn and Meta API calls require your own credentials and are not run in CI.
+
+Before opening a PR also run:
+
+```bash
+uv run ruff check src/trackproof scripts tests
+uv run mypy
+python scripts/sync-rules.py --check
+```
 
 ## Making Changes
 

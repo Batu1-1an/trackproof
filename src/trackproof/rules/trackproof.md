@@ -1,5 +1,5 @@
 ---
-description: TrackProof MCP orchestration — Google Ads + GA4 + codebase intelligence
+description: TrackProof MCP orchestration — tracking audit, Google Ads, GA4 and multi-platform ads
 ---
 
 # TrackProof — AI Orchestration Rules

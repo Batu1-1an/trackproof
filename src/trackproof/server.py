@@ -3329,6 +3329,32 @@ def check_key_event_imports(
     )
 
 
+@_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking", "gtm"})
+@_safe
+def consent_mode_check(html: str = "", url: str = "", code_path: str = "") -> dict:
+    """Check Consent Mode v2 gaps in a page snippet, a URL or a local code folder.
+
+    Static heuristic analysis (no browser): finds gtag('consent','default' /
+    'update') signals, missing Consent Mode v2 keys (ad_user_data,
+    ad_personalization), default-granted storage, missing update calls, gcs/gcd
+    markers and common CMP signatures. Provide exactly one of html, url or
+    code_path.
+
+    Returns a mode guess ("advanced-like", "basic-like", "no-consent-code", ...),
+    parsed consent defaults/updates, detected CMPs, evidence snippets and a
+    findings list with severities. This does not replace live tag verification
+    in GTM preview or Tag Assistant.
+
+    Args:
+        html: Raw HTML or JavaScript source to inspect.
+        url: Public page URL to fetch and inspect.
+        code_path: Local file or folder to scan (html/js/ts/vue/svelte/liquid/php).
+    """
+    from trackproof.consent_audit import consent_mode_check as _impl
+
+    return _impl(html=html, url=url, code_path=code_path)
+
+
 @_tool(title="Tracking coverage audit", annotations=_READONLY, tags={"gtm", "tracking"})
 @_safe
 def audit_event_coverage(

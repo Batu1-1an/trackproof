@@ -1,0 +1,99 @@
+# TrackProof
+
+**TrackProof** is a self-hosted MCP server for auditing and managing ad tracking. It connects AI assistants (Claude, ChatGPT, Cursor, Claude Code and other MCP clients) to Google Ads, Microsoft Advertising, Reddit Ads, LinkedIn Ads, Meta Ads, Google Analytics (GA4), Search Console, Tag Manager, Merchant Center and PageSpeed.
+
+Its focus is one question that costs advertisers real money: **did the click, the session and the conversion actually line up?** TrackProof joins ad clicks, GA4 sessions and events on your site, and separates a GDPR consent gap from broken tracking or a landing-page problem. Every change to an ad account is previewed first and applied only after you approve it.
+
+## What it does
+
+- **Tracking diagnosis** — `attribution_check` compares Ads-reported conversions with GA4 and labels the gap (consent, attribution window, broken tracking). `validate_tracking` and `audit_event_coverage` check code events against GTM tags and GA4 fires.
+- **Ad management** — read reports, search terms, budgets, forecasts; draft campaigns, ads, keywords and extensions; apply changes through an explicit preview and confirm step.
+- **Cross-channel reporting** — Google Ads, Microsoft Advertising, Reddit Ads, LinkedIn Ads, Meta Ads, GA4, Search Console, GTM, Merchant Center and Core Web Vitals in one conversation.
+- **Orchestration rules** — a built-in rule book (`src/trackproof/rules/trackproof.md`) teaches the AI client safe tool order, GAQL queries and marketing best practices.
+
+## Safety model
+
+TrackProof manages real ad spend, so writes are guarded:
+
+- Every mutation first returns a **preview**; a separate `confirm_and_apply` call is required to execute it.
+- `confirm_and_apply` defaults to **dry run**. Real changes need explicit `dry_run=false`.
+- In clients that support MCP Apps, changes appear as an **approval card** with Test run / Apply; in others TrackProof asks for confirmation itself.
+- New campaigns and ads are created **paused**. Budgets are capped by `safety.max_daily_budget` (default 50.00/day).
+- Optional two-phase apply (`safety.two_phase_apply: true`) forces one dry run before a real apply.
+- Every operation is written to `~/.trackproof/audit.log`.
+
+## Install
+
+Requirements: Python 3.11+, a Google Ads account, and your own free Google Cloud project with Google Ads API access enabled.
+
+From source:
+
+```bash
+git clone https://github.com/Batu1-1an/trackproof.git
+cd trackproof
+uv sync
+uv run trackproof init
+uv run trackproof
+```
+
+Or, once a package release is published:
+
+```bash
+pip install trackproof
+trackproof init
+```
+
+`trackproof init` is an interactive wizard: Google Cloud project and OAuth client, Google Ads API access level, sign-in, auto-discovery of GA4 properties and Ads accounts, optional Search Console / GTM / PageSpeed settings, optional Reddit Ads, safety defaults and toolset selection. It then prints MCP configuration snippets for Cursor and Claude Code.
+
+Add the server to your MCP client as a local stdio command, for example:
+
+```json
+{
+  "mcpServers": {
+    "trackproof": {
+      "command": "python",
+      "args": ["-m", "trackproof"]
+    }
+  }
+}
+```
+
+Then ask your assistant to run `health_check`.
+
+## Configuration
+
+All settings live in `~/.trackproof/config.yaml`. See [`config.yaml.example`](config.yaml.example) for every key (Google OAuth, GA4 property, Ads customer ID, Reddit, Microsoft Advertising, safety caps).
+
+Expose only part of the catalogue with `TRACKPROOF_TOOLSETS`, for example `ads:read,ga4,tracking`. Available toolsets: `ads` (`ads:read`, `ads:write`, `ads:plan`), `ga4`, `tracking`, `gtm`, `gsc`, `web`, `merchant`, `reddit`, `microsoft_ads`, `linkedin_ads`, `meta_ads`. `health_check`, `confirm_and_apply` and `discard_change` are always included.
+
+## Project structure
+
+```
+src/trackproof/
+├── server.py        # FastMCP server: tool registrations, safety annotations, toolsets
+├── cli.py           # `trackproof init` wizard
+├── config.py        # Config loader (~/.trackproof/config.yaml)
+├── auth.py          # Google OAuth (own credentials, headless fallback)
+├── tracking.py      # Tracking validation and code generation
+├── crossref.py      # GA4 + Ads + GTM cross-reference analysis
+├── ads/ ga4/ gsc/ gtm/ merchant/       # Google platform clients
+├── reddit/ microsoft_ads/ linkedin_ads/ meta_ads/
+├── safety/          # Previews, approval flow, budget caps, audit log
+├── views/           # MCP App dashboards
+└── rules/           # Orchestration rules + slash commands
+tests/               # Unit tests
+scripts/             # Rule sync helpers
+```
+
+## Development
+
+```bash
+uv sync --extra dev
+uv run pytest
+```
+
+See [CLAUDE.md](CLAUDE.md) for architecture notes and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+## License
+
+MIT. See [LICENSE](LICENSE). TrackProof is a derivative of the MIT-licensed adloop project by Daniel Klose; the original copyright notice is kept in LICENSE.

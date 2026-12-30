@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+.venv/
+
+# Environment files
+.env
+.env.*
+
+# uv
+uv.lock
+
+#dev-docs
+docs/
+
+# IDE
+.idea/3
+.vscode/
+*.code-workspace
+
+# Cursor MCP config (contains local paths)
+.cursor/mcp.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated reports and guides (may contain real business data)
+reports/
+guides/
+
+# Playwright MCP
+.playwright-mcp/
+
+# TrackProof credentials (should be in ~/.trackproof/, not in repo)
+credentials.json
+!src/trackproof/bundled_credentials.json
+token.json
+*.pem
+
+# Test / coverage
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Local-only MCP debug tools (load via TRACKPROOF_DEBUG_TOOLS=1)
+src/trackproof/_debug_tools.py
+
+# Local stderr capture from Cowork / Claude Desktop sessions
+trackproof-cowork.log
+trackproof-cowork.log.*
+
+# Machine-local Claude Code context
+CLAUDE.local.md

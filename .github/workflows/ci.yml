@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # A hang that `timeout` cannot reach still ends here, with logs.
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Run tests
+        # A hung test fails the job after 10 minutes (hard kill 10 s later) with a stack dump
+        # (faulthandler) instead of running for hours without logs.
+        run: timeout -k 10 600 uv run python -m pytest tests/ -v -o faulthandler_timeout=60 </dev/null

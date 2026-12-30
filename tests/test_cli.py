@@ -287,3 +287,45 @@ class TestWizardOptionalServiceSteps:
         answers = iter(["y"])  # configure? yes → everything else auto-picked
         monkeypatch.setattr("builtins.input", lambda *a: next(answers))
         assert cli._wizard_gtm_step(True, lambda *a, **k: "") == ("6001", "7001")
+
+
+class TestGenerateConfigYamlPreservesExisting:
+    def test_unmanaged_safety_and_optin_settings_survive_a_rerun(self):
+        existing = {
+            "gsc": {"site_url": "sc-domain:old.example", "write_enabled": True},
+            "gtm": {"account_id": "1", "container_id": "2", "allow_custom_html": True},
+            "safety": {
+                "max_bid_increase_pct": 25,
+                "blocked_operations": ["remove_entity"],
+                "two_phase_apply": True,
+                "allow_chat_approval": True,
+            },
+            "views": {"enabled": True},
+            "custom_section": {"keep": "me"},
+        }
+        text = _generate_config_yaml(
+            project_id="",
+            credentials_path="",
+            property_id="123",
+            developer_token="tok",
+            customer_id="111",
+            login_customer_id="",
+            max_daily_budget=75.0,
+            require_dry_run=False,
+            gsc_site_url="sc-domain:new.example",
+            gtm_account_id="10",
+            gtm_container_id="20",
+            existing=existing,
+        )
+        parsed = yaml.safe_load(text)
+        assert parsed["gsc"]["site_url"] == "sc-domain:new.example"
+        assert parsed["gsc"]["write_enabled"] is True
+        assert parsed["gtm"] == {"account_id": "10", "container_id": "20", "allow_custom_html": True}
+        assert parsed["safety"]["max_daily_budget"] == 75.0
+        assert parsed["safety"]["require_dry_run"] is False
+        assert parsed["safety"]["max_bid_increase_pct"] == 25
+        assert parsed["safety"]["blocked_operations"] == ["remove_entity"]
+        assert parsed["safety"]["two_phase_apply"] is True
+        assert parsed["safety"]["allow_chat_approval"] is True
+        assert parsed["views"] == {"enabled": True}
+        assert parsed["custom_section"] == {"keep": "me"}

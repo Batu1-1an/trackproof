@@ -1152,8 +1152,10 @@ def run_rules_command(subcommand: str, argv: list[str]) -> int:
         update_rules,
     )
 
-    mode = "inline"
+    mode = "lazy"
     install_commands = True
+    if "--inline" in argv:
+        mode = "inline"
     if "--lazy" in argv:
         mode = "lazy"
     if "--no-commands" in argv:

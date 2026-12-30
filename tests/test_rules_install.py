@@ -562,3 +562,29 @@ def test_token_estimate_is_measured_from_the_bundled_rules():
     assert estimate % 1000 == 0
     assert abs(estimate - size / 4) <= 500
 
+
+
+class TestCliRulesCommandDefaultMode:
+    def test_install_defaults_to_lazy(self, tmp_path, monkeypatch):
+        _setup_claude_code_home(tmp_path)
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        from trackproof.cli import run_rules_command
+        from trackproof.rules_install import _LAZY_DIRECTIVE
+
+        rc = run_rules_command("install-rules", ["--no-commands"])
+        assert rc == 0
+        assert _LAZY_DIRECTIVE.strip().splitlines()[0] in (tmp_path / ".claude" / "CLAUDE.md").read_text()
+
+    def test_inline_flag_is_honoured(self, tmp_path, monkeypatch):
+        _setup_claude_code_home(tmp_path)
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        from trackproof.cli import run_rules_command
+        from trackproof.rules_install import _LAZY_DIRECTIVE
+
+        rc = run_rules_command("install-rules", ["--no-commands", "--inline"])
+        assert rc == 0
+        text = (tmp_path / ".claude" / "CLAUDE.md").read_text()
+        assert _LAZY_DIRECTIVE.strip().splitlines()[0] not in text
+        assert "# TrackProof — AI Orchestration Rules" in text

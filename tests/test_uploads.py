@@ -159,10 +159,11 @@ class TestTools:
         async with Client(server.mcp, extensions=CARDS) as client:
             shown = await client.call_tool("upload_images", {})
             code = shown.meta["trackproof/upload"]["code"]
-            broken = await client.call_tool("store_image_upload", {"name": "x.png", "data_base64": "%%%", "code": code})
+            broken = await client.call_tool("store_image_upload", {"name": "x.png", "data_base64": "%%%", "code": code}, raise_on_error=False)
             text = await client.call_tool(
                 "store_image_upload",
                 {"name": "x.txt", "data_base64": base64.b64encode(b"plain text here").decode(), "code": code},
+                raise_on_error=False,
             )
         assert "did not arrive intact" in broken.structured_content["error"]
         assert "not a usable image" in text.structured_content["error"]

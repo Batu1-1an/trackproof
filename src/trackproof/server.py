@@ -32,9 +32,11 @@ from trackproof.safety.card_pictures import PICTURE_TOOL
 
 # openWorldHint: every tool talks to an external service (Google, Reddit,
 # a live web page), which directories such as ChatGPT's require to be said.
-_READONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
-_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
-_DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True)
+_READONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+_WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True)
+_DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=True)
+_LOCAL_READONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+_LOCAL_WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
 # Toolset taxonomy: every tool carries exactly one of these tags (or "core",
 # which survives every TRACKPROOF_TOOLSETS selection — health_check and
@@ -323,7 +325,14 @@ class _AppOnlyToolsForCardClients(Middleware):
             from fastmcp.exceptions import ToolError
 
             raise ToolError(f"{context.message.name} can only be called from the {card}.")
-        return await call_next(context)
+        result = await call_next(context)
+        structured = getattr(result, "structured_content", None)
+        if isinstance(structured, dict) and structured.get("error"):
+            try:
+                result.is_error = True
+            except Exception:  # noqa: BLE001
+                pass
+        return result
 
 
 mcp.add_middleware(_AppOnlyToolsForCardClients())
@@ -8647,7 +8656,7 @@ def store_image_upload(name: str, data_base64: str, code: str = "", kind: str = 
     return {"status": "UPLOADED", **upload.summary()}
 
 
-@_tool(title="List uploads", annotations=_READONLY, tags={"core"})
+@_tool(title="List uploads", annotations=_LOCAL_READONLY, tags={"core"})
 @_safe
 def list_uploads() -> dict:
     """List the files the user uploaded to TrackProof that have not expired.

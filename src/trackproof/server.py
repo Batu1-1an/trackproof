@@ -307,11 +307,16 @@ class _AppOnlyToolsForCardClients(Middleware):
         return [tool for tool in tools if not is_app_only(tool.meta)]
 
     async def on_call_tool(self, context, call_next):
+        from trackproof.uploads import purge_expired_uploads
+
+        purge_expired_uploads()
         card = _APP_ONLY_TOOLS.get(context.message.name)
         if card and context.message.name == STORE_UPLOAD_TOOL:
             from trackproof.safety.approval import upload_code_valid
 
-            if upload_code_valid((context.message.arguments or {}).get("code", "")):
+            arguments = context.message.arguments or {}
+            upload_kind = str(arguments.get("kind") or "image")
+            if upload_code_valid(arguments.get("code", ""), kind=upload_kind):
                 card = None
         if card and context.message.name not in (APPROVE_TOOL, PICTURE_TOOL, STATE_TOOL) and not client_shows_cards():
             from fastmcp.exceptions import ToolError
@@ -8564,7 +8569,7 @@ def _upload_tool_result(kind: str):
     return ToolResult(
         content=[TextContent(type="text", text=json.dumps(result, default=str))],
         structured_content=result,
-        meta={UPLOAD_META_KEY: {"code": upload_code()}},
+        meta={UPLOAD_META_KEY: {"code": upload_code(kind=kind)}},
     )
 
 
@@ -8580,13 +8585,12 @@ def upload_conversion_csv() -> dict:
 
     For the CSV behind draft_upload_call_conversions or
     draft_upload_enhanced_conversions_for_leads when the file is not on the
-    machine running TrackProof, as on TrackProof hosted. Apps that show TrackProof's
-    cards display an upload card where the user drops the .csv file; the
-    card then posts the upload id into the chat. Other apps on TrackProof hosted
-    get an upload link for the user (or a coding agent, with curl). The
-    file holds personal data (phone numbers, emails), so it is kept for two
-    hours at most and deleted as soon as a draft has read it. Returns the
-    CSV uploads waiting to be used and how to add one.
+    machine running TrackProof. Apps that show TrackProof's cards display an
+    upload card where the user drops the .csv file; the card then posts the
+    upload id into the chat. Other apps can pass a local csv_path to the
+    draft tools. The file holds personal data (phone numbers, emails), so it
+    is kept for two hours at most and deleted as soon as a draft has read it.
+    Returns the CSV uploads waiting to be used and how to add one.
     """
     return _upload_tool_result("csv")
 
@@ -8615,8 +8619,13 @@ def store_image_upload(name: str, data_base64: str, code: str = "", kind: str = 
     import base64
     import binascii
 
-    from trackproof.uploads import UploadError, current_tenant, get_upload_store
+    from trackproof.safety.approval import upload_code_valid
+    from trackproof.uploads import KINDS, UploadError, current_tenant, get_upload_store
 
+    if kind not in KINDS:
+        return {"error": f"unknown upload kind '{kind}'"}
+    if not upload_code_valid(code, kind=kind):
+        raise ValueError("store_image_upload requires the upload card's code for this kind.")
     try:
         data = base64.b64decode(data_base64, validate=True)
     except (binascii.Error, ValueError):
@@ -8646,8 +8655,7 @@ def list_uploads() -> dict:
         "usage": (
             "draft_image_assets(upload_ids=[...]) for Google Ads; "
             "draft_microsoft_image_extension(upload_ids=[...]) for Microsoft Advertising; "
-            "\"upload:<upload_id>\" as image_url, thumbnail_url or a carousel card's "
-            "image_url in draft_reddit_ad (TrackProof hosted only). CSV uploads: upload_id in "
+            "CSV uploads: upload_id in "
             "draft_upload_call_conversions or draft_upload_enhanced_conversions_for_leads."
         ),
     }

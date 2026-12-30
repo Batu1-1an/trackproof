@@ -102,24 +102,24 @@ UPLOAD_META_KEY = "trackproof/upload"
 _UPLOAD_CODE_SECONDS = 2 * 3600
 
 
-def upload_code(now: float | None = None) -> str:
+def upload_code(now: float | None = None, *, kind: str = "image") -> str:
     """The code an upload card presents with each file: "<expiry>.<signature>".
 
     Some apps send a card's own calls without declaring MCP Apps (the Claude
     iOS app), so the upload tool cannot rely on that declaration. The code
     goes to the card in the result's _meta, never into the model's context,
-    and is bound to the workspace and an expiry.
+    and is bound to the workspace, an expiry and the upload kind (image/csv).
     """
     import time
 
     from trackproof.runtime import current_tenant
 
     expiry = int((now if now is not None else time.time()) + _UPLOAD_CODE_SECONDS)
-    message = "\x00".join(("upload", current_tenant(), str(expiry)))
+    message = "\x00".join(("upload", current_tenant(), str(expiry), str(kind)))
     return f"{expiry}.{hmac.new(_secret, message.encode(), hashlib.sha256).hexdigest()[:32]}"
 
 
-def upload_code_valid(code: str, now: float | None = None) -> bool:
+def upload_code_valid(code: str, now: float | None = None, *, kind: str = "image") -> bool:
     import time
 
     from trackproof.runtime import current_tenant
@@ -127,7 +127,7 @@ def upload_code_valid(code: str, now: float | None = None) -> bool:
     expiry, _, signature = str(code or "").partition(".")
     if not expiry.isdigit() or int(expiry) < (now if now is not None else time.time()):
         return False
-    message = "\x00".join(("upload", current_tenant(), expiry))
+    message = "\x00".join(("upload", current_tenant(), expiry, str(kind)))
     expected = hmac.new(_secret, message.encode(), hashlib.sha256).hexdigest()[:32]
     return hmac.compare_digest(expected, signature)
 

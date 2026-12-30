@@ -1,5 +1,6 @@
 """Image uploads: the store, the upload card and link flows, and the tools that use uploads."""
 
+import json
 import base64
 import struct
 import time
@@ -96,9 +97,10 @@ class TestTools:
         async with Client(server.mcp, extensions=CARDS) as client:
             tools = {t.name: t for t in await client.list_tools()}
             shown = await client.call_tool("upload_images", {})
+            code = shown.meta["trackproof/upload"]["code"]
             stored = await client.call_tool(
                 "store_image_upload",
-                {"name": "hero.png", "data_base64": base64.b64encode(_png()).decode()},
+                {"name": "hero.png", "data_base64": base64.b64encode(_png()).decode(), "code": code},
             )
             listed = await client.call_tool("list_uploads", {})
         assert tools["upload_images"].meta["ui"]["resourceUri"] == uploads.UPLOAD_CARD_URI
@@ -155,9 +157,12 @@ class TestTools:
     @pytest.mark.asyncio
     async def test_store_refuses_garbage(self, store):
         async with Client(server.mcp, extensions=CARDS) as client:
-            broken = await client.call_tool("store_image_upload", {"name": "x.png", "data_base64": "%%%"})
+            shown = await client.call_tool("upload_images", {})
+            code = shown.meta["trackproof/upload"]["code"]
+            broken = await client.call_tool("store_image_upload", {"name": "x.png", "data_base64": "%%%", "code": code})
             text = await client.call_tool(
-                "store_image_upload", {"name": "x.txt", "data_base64": base64.b64encode(b"plain text here").decode()}
+                "store_image_upload",
+                {"name": "x.txt", "data_base64": base64.b64encode(b"plain text here").decode(), "code": code},
             )
         assert "did not arrive intact" in broken.structured_content["error"]
         assert "not a usable image" in text.structured_content["error"]
@@ -252,3 +257,28 @@ class TestCsvUploads:
                 "code": code, "kind": "csv",
             })
         assert stored.structured_content["kind"] == "csv"
+
+
+def test_purge_expired_removes_stale_files_without_store_access(tmp_path):
+    from trackproof.uploads import LocalUploadStore
+
+    store = LocalUploadStore(tmp_path, ttl_seconds=1, csv_ttl_seconds=1)
+    upload = store.put("local", "old.png", _png())
+    folder = store._dir("local")
+    json_path = folder / f"{upload.upload_id}.json"
+    data = json.loads(json_path.read_text())
+    data["expires_at"] = 1.0
+    json_path.write_text(json.dumps(data))
+    assert (folder / f"{upload.upload_id}.bin").exists()
+    removed = store.purge_expired()
+    assert removed == 1
+    assert not (folder / f"{upload.upload_id}.bin").exists()
+    assert not json_path.exists()
+
+
+def test_upload_code_is_bound_to_kind():
+    from trackproof.safety.approval import upload_code, upload_code_valid
+
+    code = upload_code(kind="csv")
+    assert upload_code_valid(code, kind="csv")
+    assert not upload_code_valid(code, kind="image")

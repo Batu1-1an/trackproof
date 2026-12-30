@@ -71,6 +71,11 @@ def write_private_text(path: Path, text: str) -> None:
     _write_private(path, text, "w")
 
 
+def write_private_bytes(path: Path, content: bytes) -> None:
+    """``write_private_text`` for binary content (mode 0600, atomic replace)."""
+    _write_private(path, content, "wb")
+
+
 def copy_private(source: Path, target: Path) -> None:
     """Copy a credentials file so that only the owner can read the copy."""
     _write_private(target, source.read_bytes(), "wb")

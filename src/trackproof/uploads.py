@@ -152,9 +152,12 @@ class UploadCipher(Protocol):
 class LocalUploadStore:
     """Uploads as files in a folder, one subfolder per tenant.
 
-    Expired files are removed whenever the store is used; there is no timer.
-    With a ``cipher`` every file is stored encrypted (hosted runtimes);
-    self-hosted, the files sit on the user's own machine as they are.
+    Expired files are removed whenever the store is used and by
+    :meth:`purge_expired` (called at server startup and before each tool
+    call, so idle servers do not keep expired PII). Every file is written
+    owner-only (0600) through ``private_files``. With a ``cipher`` every
+    file is stored encrypted (embedding runtimes); self-hosted, the files
+    sit on the user's own machine as they are.
     """
 
     def __init__(
@@ -203,6 +206,41 @@ class LocalUploadStore:
             except FileNotFoundError:
                 pass
 
+    def purge_expired(self, tenant: str | None = None) -> int:
+        """Delete expired uploads (and stray files) for one or all tenants.
+
+        Returns the number of expired uploads removed. Called at startup and
+        before tool calls so PII is not kept until the next store access.
+        """
+        folders = [self._dir(tenant)] if tenant is not None else [
+            path for path in self.root.glob("*") if path.is_dir()
+        ] if self.root.is_dir() else []
+        removed = 0
+        now = time.time()
+        for folder in folders:
+            if not folder.is_dir():
+                continue
+            for meta_path in folder.glob("up_*.json"):
+                try:
+                    upload = Upload(**json.loads(meta_path.read_text()))
+                    expired = upload.expires_at <= now
+                except (OSError, ValueError, TypeError):
+                    expired = True
+                if expired:
+                    self._remove(folder, meta_path.name[:-5])
+                    removed += 1
+            # Orphaned payloads/temp files whose metadata is gone.
+            for leftover in folder.glob("up_*.bin"):
+                if not leftover.with_suffix(".json").exists():
+                    leftover.unlink(missing_ok=True)
+            for tmp in folder.glob(".*.tmp"):
+                try:
+                    if now - tmp.stat().st_mtime > 300:
+                        tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        return removed
+
     def put(self, tenant: str, name: str, data: bytes, *, kind: str = "image") -> Upload:
         if kind not in KINDS:
             raise UploadError(f"unknown upload kind '{kind}'")
@@ -243,10 +281,13 @@ class LocalUploadStore:
         folder = self._dir(tenant)
         make_folder(folder)
         stored = self.cipher.encrypt(data) if self.cipher else data
-        for suffix, payload in ((".bin", stored), (".json", json.dumps(asdict(upload)).encode())):
-            tmp = folder / f".{upload.upload_id}{suffix}.tmp"
-            tmp.write_bytes(payload)
-            os.replace(tmp, folder / f"{upload.upload_id}{suffix}")
+        from trackproof.private_files import write_private_bytes
+
+        write_private_bytes(folder / f"{upload.upload_id}.bin", stored)
+        write_private_bytes(
+            folder / f"{upload.upload_id}.json",
+            json.dumps(asdict(upload)).encode("utf-8"),
+        )
         return upload
 
     def get(self, tenant: str, upload_id: str, *, kind: str | None = None) -> tuple[Upload, bytes]:
@@ -292,6 +333,14 @@ def get_upload_store() -> LocalUploadStore:
     if _store is None:
         _store = LocalUploadStore(Path.home() / ".trackproof" / "uploads")
     return _store
+
+
+def purge_expired_uploads() -> int:
+    """Best-effort cleanup used at startup and before every tool call."""
+    try:
+        return get_upload_store().purge_expired()
+    except Exception:  # noqa: BLE001
+        return 0
 
 
 def set_upload_links(links: UploadLinks | None) -> None:
@@ -363,7 +412,7 @@ def upload_instructions(shows_cards: bool, kind: str = "image") -> dict:
     if shows_cards:
         result["upload"] = "card"
         result["instructions"] = (
-            f"The user sees an TrackProof upload card and drops {what} there. The card posts "
+            f"The user sees a TrackProof upload card and drops {what} there. The card posts "
             "the upload ids into the chat when it is done; wait for that. " + use
         )
         return result

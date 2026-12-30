@@ -14,13 +14,11 @@ build/
 .env
 .env.*
 
-# uv
-
 #dev-docs
 docs/
 
 # IDE
-.idea/3
+.idea/
 .vscode/
 *.code-workspace
 
@@ -40,7 +38,6 @@ guides/
 
 # TrackProof credentials (should be in ~/.trackproof/, not in repo)
 credentials.json
-!src/trackproof/bundled_credentials.json
 token.json
 *.pem
 

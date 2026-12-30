@@ -1,0 +1,10 @@
+services:
+  trackproof:
+    build: .
+    # Bind to localhost only; put an authenticating proxy (Caddy, Traefik, nginx) in front
+    # before exposing the MCP endpoint to any network.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./trackproof-data:/data/.trackproof
+    restart: unless-stopped

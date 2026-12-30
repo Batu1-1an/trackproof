@@ -37,6 +37,8 @@ Usage:
   trackproof init                 Run the interactive setup wizard
   trackproof init --config FILE   Install an existing config file non-interactively
   trackproof audit [options]      Run a scored tracking audit; --md/--html/--json FILE
+  trackproof serve [--transport http --host 127.0.0.1 --port 8000]
+                                  Start the server (default stdio; http = Streamable HTTP)
   trackproof install-rules        Install orchestration rules for AI clients
   trackproof update-rules         Refresh the installed rules block
   trackproof uninstall-rules      Remove the installed rules block and commands
@@ -117,6 +119,15 @@ def main() -> None:
         except KeyboardInterrupt:
             print("\n\n  Cancelled.\n")
             sys.exit(130)
+        return
+
+    if args and args[0] == "serve":
+        options = args[1:]
+
+        def _sopt(flag: str, default: str) -> str:
+            return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
+
+        _start_server(transport=_sopt("--transport", "stdio"), host=_sopt("--host", "127.0.0.1"), port=_sopt("--port", "8000"))
         return
 
     if args and args[0] == "audit":
@@ -218,9 +229,20 @@ def main() -> None:
         print("Run 'trackproof --help' to see available commands.", file=sys.stderr)
         sys.exit(2)
 
+    import os as _os
+
+    _start_server(
+        transport=_os.environ.get("TRACKPROOF_TRANSPORT", "stdio"),
+        host=_os.environ.get("TRACKPROOF_HOST", "127.0.0.1"),
+        port=_os.environ.get("TRACKPROOF_PORT", "8000"),
+    )
+
+
+def _start_server(*, transport: str = "stdio", host: str = "127.0.0.1", port: str | int = 8000) -> None:
+    """Install runtime guards and start the MCP server (stdio or Streamable HTTP)."""
     # Process-global side effects (signal handlers, heartbeat thread, and
     # the stdio cancellation-race monkeypatch) are deliberately installed
-    # here — in the stdio entry point — rather than at trackproof.server import
+    # here — in the entry point — rather than at trackproof.server import
     # time, so embedding the server in an ASGI app stays side-effect-free.
     from trackproof import diagnostics
 
@@ -239,4 +261,14 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         print(f"trackproof: could not check which platforms are set up: {e}", file=sys.stderr)
 
+    mode = (transport or "stdio").strip().lower()
+    if mode in ("http", "streamable-http"):
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            print(
+                "trackproof: HTTP transport has no built-in authentication. Bind 127.0.0.1 and put an "
+                "authenticating reverse proxy in front before exposing it to a network.",
+                file=sys.stderr,
+            )
+        mcp.run(transport="http", host=host, port=int(port))
+        return
     mcp.run()

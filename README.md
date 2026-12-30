@@ -66,6 +66,23 @@ Add the server to your MCP client as a local stdio command, for example:
 
 Then ask your assistant to run `health_check`.
 
+## Remote / HTTP transport and Docker
+
+By default `trackproof` speaks MCP over stdio (local clients). For a remote or multi-user host, run the Streamable HTTP transport:
+
+```bash
+trackproof serve --transport http --host 127.0.0.1 --port 8000
+# endpoint: http://127.0.0.1:8000/mcp
+```
+
+Or with Docker (builds from this repo, stores config in `./trackproof-data`):
+
+```bash
+docker compose -f docker-compose.example.yml up -d --build
+```
+
+**Security:** HTTP mode has no built-in authentication and exposes write tools. Bind `127.0.0.1` and put an authenticating reverse proxy (Caddy, Traefik, nginx + OAuth) in front before exposing it. OAuth and API access belong to the Google Cloud project you configure.
+
 ## Configuration
 
 All settings live in `~/.trackproof/config.yaml`. See [`config.yaml.example`](config.yaml.example) for every key (Google OAuth, GA4 property, Ads customer ID, Reddit, Microsoft Advertising, safety caps).

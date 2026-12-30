@@ -55,8 +55,8 @@ build-backend = "uv_build"
 [project.optional-dependencies]
 # Views (dashboards in apps with MCP Apps). Pinned: the renderer and the
 # component JSON the server sends must come from the same release.
-views = ["prefab-ui==0.21.1"]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "prefab-ui==0.21.1"]
+views = ["prefab-ui==0.22.0"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "prefab-ui==0.22.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

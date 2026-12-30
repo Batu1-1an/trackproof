@@ -28,6 +28,26 @@ def install_runtime_patches() -> None:
     _mcp_patches.install()
 
 
+
+HELP_TEXT = """\
+trackproof — self-hosted MCP server for ad tracking audits and ad management
+
+Usage:
+  trackproof                      Start the MCP server (stdio, default)
+  trackproof init                 Run the interactive setup wizard
+  trackproof install-rules        Install orchestration rules for AI clients
+  trackproof update-rules         Refresh the installed rules block
+  trackproof uninstall-rules      Remove the installed rules block and commands
+  trackproof microsoft-login      Sign in to Microsoft Advertising
+  trackproof linkedin-login       Sign in to LinkedIn Ads
+  trackproof meta-login           Store a Meta Ads access token
+  trackproof --version, -V        Print version and exit
+  trackproof --help, -h           Show this help and exit
+
+Documentation and issues: https://github.com/Batu1-1an/trackproof
+"""
+
+
 def main() -> None:
     """Entry point for `trackproof` console script.
 
@@ -45,6 +65,10 @@ def main() -> None:
       trackproof --version, -V   Print version and exit.
     """
     args = sys.argv[1:]
+
+    if args and args[0] in ("--help", "-h", "help"):
+        print(HELP_TEXT, end="")
+        return
 
     if args and args[0] in ("--version", "-V"):
         print(f"trackproof {__version__}")
@@ -120,6 +144,11 @@ def main() -> None:
             sys.exit(130)
         print(f"\n  Token saved to {path}.\n")
         return
+
+    if args:
+        print(f"trackproof: unknown command: {args[0]}\n", file=sys.stderr)
+        print("Run 'trackproof --help' to see available commands.", file=sys.stderr)
+        sys.exit(2)
 
     # Process-global side effects (signal handlers, heartbeat thread, and
     # the stdio cancellation-race monkeypatch) are deliberately installed

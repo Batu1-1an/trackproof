@@ -556,7 +556,7 @@ def _run_oauth_with_fallback(flow: object) -> Credentials:
             "terminal to complete authorization, then retry."
         )
 
-    auth_url, _ = flow.authorization_url(prompt="consent")  # type: ignore[union-attr]
+    auth_url, expected_state = flow.authorization_url(prompt="consent")  # type: ignore[union-attr]
     print()
     print("  No browser detected — using manual authorization.")
     print()
@@ -569,5 +569,12 @@ def _run_oauth_with_fallback(flow: object) -> Credentials:
     print("  Copy the FULL URL from your browser's address bar.")
     print()
     redirect_url = input("  Paste the redirect URL here: ").strip()
+    from urllib.parse import parse_qs, urlparse
+
+    pasted_state = (parse_qs(urlparse(redirect_url).query).get("state") or [""])[0]
+    if expected_state and pasted_state != expected_state:
+        raise RuntimeError(
+            "OAuth state mismatch — the pasted URL does not belong to this sign-in. Run the command again."
+        )
     flow.fetch_token(authorization_response=redirect_url)  # type: ignore[union-attr]
     return flow.credentials  # type: ignore[union-attr]

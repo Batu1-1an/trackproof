@@ -267,27 +267,55 @@ def reset_credentials_cache() -> None:
         _cache.clear()
 
 
-def authorize_url(client_id: str, *, state: str, redirect_uri: str) -> str:
+def _challenge(verifier: str) -> str:
+    import base64
+    import hashlib
+
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def authorize_url(
+    client_id: str,
+    *,
+    state: str,
+    redirect_uri: str,
+    code_challenge: str = "",
+) -> str:
     from urllib.parse import urlencode
 
-    return AUTHORIZE_URL + "?" + urlencode({
+    params = {
         "response_type": "code",
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "state": state,
         "scope": SCOPE,
-    })
+    }
+    if code_challenge:
+        params["code_challenge"] = code_challenge
+        params["code_challenge_method"] = "S256"
+    return AUTHORIZE_URL + "?" + urlencode(params)
 
 
-def exchange_code(client_id: str, client_secret: str, *, code: str, redirect_uri: str) -> dict:
+def exchange_code(
+    client_id: str,
+    client_secret: str,
+    *,
+    code: str,
+    redirect_uri: str,
+    code_verifier: str = "",
+) -> dict:
     """Trade an authorization code for tokens (the stored form)."""
-    status, payload = _post_form(TOKEN_URL, {
+    form = {
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri,
         "client_id": client_id,
         "client_secret": client_secret,
-    })
+    }
+    if code_verifier:
+        form["code_verifier"] = code_verifier
+    status, payload = _post_form(TOKEN_URL, form)
     if status != 200 or not payload.get("access_token"):
         raise _token_error(payload, status, [client_secret, code])
     return tokens_from_payload(payload)
@@ -344,7 +372,10 @@ def browser_login(
                 ) from None
 
     state = secrets.token_urlsafe(16)
-    url = authorize_url(cfg.client_id, state=state, redirect_uri=redirect_uri)
+    code_verifier = secrets.token_urlsafe(64)  # RFC 7636: 43-128 chars, PKCE S256
+    url = authorize_url(
+        cfg.client_id, state=state, redirect_uri=redirect_uri, code_challenge=_challenge(code_verifier),
+    )
     say("Opening LinkedIn sign-in in your browser. Sign in as the member who has access to the ad")
     say(f"accounts. The app must list {redirect_uri} as an authorized redirect URL.")
     say("If the browser does not open, visit:")
@@ -367,7 +398,10 @@ def browser_login(
                                    error_code="state_mismatch")
     if not query.get("code"):
         raise LinkedInAdsAuthError("The sign-in response carried no authorization code.", error_code="no_code")
-    stored = exchange_code(cfg.client_id, cfg.client_secret, code=query["code"], redirect_uri=redirect_uri)
+    stored = exchange_code(
+        cfg.client_id, cfg.client_secret, code=query["code"], redirect_uri=redirect_uri,
+        code_verifier=code_verifier,
+    )
     missing = missing_scopes(stored["scope"])
     if missing:
         raise LinkedInAdsAuthError(

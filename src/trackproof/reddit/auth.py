@@ -398,7 +398,6 @@ def run_local_authorization(
     """
     import secrets
     import webbrowser
-    from http.server import BaseHTTPRequestHandler, HTTPServer
     from urllib.parse import parse_qs, urlparse
 
     client_id = config.reddit.client_id
@@ -414,29 +413,15 @@ def run_local_authorization(
     url = authorize_url(client_id, state)
     received: dict[str, str] = {}
 
-    class _Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 — http.server API
-            params = parse_qs(urlparse(self.path).query)
-            received["code"] = (params.get("code") or [""])[0]
-            received["state"] = (params.get("state") or [""])[0]
-            received["error"] = (params.get("error") or [""])[0]
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(
-                b"<html><body><h2>TrackProof: Reddit authorized.</h2>"
-                b"<p>You can close this tab and return to the terminal.</p>"
-                b"</body></html>"
-            )
-
-        def log_message(self, *_args):  # silence request logging
-            return
-
-    server: HTTPServer | None = None
+    listener = None
     try:
-        server = HTTPServer(("localhost", LOCAL_REDIRECT_PORT), _Handler)
+        from trackproof.oauth_redirect import RedirectListener, RedirectTimeout
+
+        listener = RedirectListener(
+            host="localhost", path="/", port=LOCAL_REDIRECT_PORT, provider="Reddit",
+        )
     except OSError:
-        server = None
+        listener = None
 
     print(f"\nOpen this URL to authorize TrackProof with Reddit:\n\n  {url}\n")
     if open_browser:
@@ -445,11 +430,14 @@ def run_local_authorization(
         except Exception:
             pass
 
-    if server is not None:
-        server.timeout = timeout_seconds
+    if listener is not None:
         print(f"Waiting for Reddit to redirect to {LOCAL_REDIRECT_URI} ...")
-        server.handle_request()
-        server.server_close()
+        try:
+            received = dict(listener.wait(timeout_seconds, state=state))
+        except RedirectTimeout:
+            received = {}
+        finally:
+            listener.close()
     else:
         print(
             f"Port {LOCAL_REDIRECT_PORT} is busy, so the redirect cannot be "

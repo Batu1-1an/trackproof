@@ -7,8 +7,10 @@
 # See README.md for detailed setup instructions.
 
 google:
-  # Leave credentials_path empty to use TrackProof's built-in OAuth credentials.
-  # Only set this if you're using your own Google Cloud project or a service account.
+  # Path to your own Google OAuth client JSON (created in your Google Cloud
+  # project). When empty, TrackProof looks at ~/.trackproof/credentials.json
+  # and falls back to Application Default Credentials. TrackProof ships no
+  # built-in OAuth credentials.
   # credentials_path: "~/.trackproof/credentials.json"
 
   # OAuth token is stored here automatically after first login.

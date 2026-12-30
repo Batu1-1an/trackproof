@@ -43,6 +43,12 @@ pip install trackproof
 trackproof init
 ```
 
+### Headless servers and non-interactive setup
+
+- Interactive wizard on a server works over SSH; when no browser can open, OAuth prints a URL to paste into your local browser.
+- To install an existing config file without prompts: `trackproof init --config /path/to/config.yaml` (written owner-only to `~/.trackproof/config.yaml`).
+- Other platforms have their own sign-in commands: `trackproof microsoft-login` (`--device-code` for code-on-another-device), `trackproof linkedin-login`, `trackproof meta-login`.
+
 `trackproof init` is an interactive wizard: Google Cloud project and OAuth client, Google Ads API access level, sign-in, auto-discovery of GA4 properties and Ads accounts, optional Search Console / GTM / PageSpeed settings, optional Reddit Ads, safety defaults and toolset selection. It then prints MCP configuration snippets for Cursor and Claude Code.
 
 Add the server to your MCP client as a local stdio command, for example:

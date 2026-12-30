@@ -35,6 +35,7 @@ trackproof — self-hosted MCP server for ad tracking audits and ad management
 Usage:
   trackproof                      Start the MCP server (stdio, default)
   trackproof init                 Run the interactive setup wizard
+  trackproof init --config FILE   Install an existing config file non-interactively
   trackproof install-rules        Install orchestration rules for AI clients
   trackproof update-rules         Refresh the installed rules block
   trackproof uninstall-rules      Remove the installed rules block and commands
@@ -76,6 +77,29 @@ def main() -> None:
 
     if args and args[0] == "init":
         from trackproof.cli import run_init_wizard
+
+        if "--config" in args[1:]:
+            import yaml
+
+            from trackproof import cli as _cli
+
+            idx = args.index("--config")
+            if idx + 1 >= len(args):
+                print("trackproof init: --config needs a path to a YAML file", file=sys.stderr)
+                sys.exit(2)
+            source = args[idx + 1]
+            try:
+                text = open(source, encoding="utf-8").read()
+                yaml.safe_load(text)
+            except FileNotFoundError:
+                print(f"trackproof init: config file not found: {source}", file=sys.stderr)
+                sys.exit(2)
+            except Exception as exc:  # noqa: BLE001
+                print(f"trackproof init: invalid YAML in {source}: {exc}", file=sys.stderr)
+                sys.exit(2)
+            _cli._write_config(text)
+            print(f"Config installed at {_cli._CONFIG_PATH}. Restart the MCP server to use it.")
+            return
 
         try:
             run_init_wizard()

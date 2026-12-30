@@ -37,6 +37,7 @@ Usage:
   trackproof init                 Run the interactive setup wizard
   trackproof init --config FILE   Install an existing config file non-interactively
   trackproof audit [options]      Run a scored tracking audit; --md/--html/--json FILE
+  trackproof demo [--html FILE]   Generate a sample audit report with no credentials
   trackproof serve [--transport http --host 127.0.0.1 --port 8000]
                                   Start the server (default stdio; http = Streamable HTTP)
   trackproof install-rules        Install orchestration rules for AI clients
@@ -128,6 +129,41 @@ def main() -> None:
             return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
 
         _start_server(transport=_sopt("--transport", "stdio"), host=_sopt("--host", "127.0.0.1"), port=_sopt("--port", "8000"))
+        return
+
+    if args and args[0] == "demo":
+        from trackproof.audit_report import build_report, render_html, render_markdown, write_report
+
+        options = args[1:]
+        sample = build_report({
+            "attribution": {
+                "status": "warning",
+                "insights": [
+                    "GA4 counts 28% fewer purchases than Google Ads: consent gaps explain most of the gap.",
+                    "Click-to-session ratio is healthy (0.87); landing pages load normally.",
+                ],
+            },
+            "ga4_property": {"insights": ["Data retention is 2 months (default); extend it to keep year-over-year reports."]},
+            "key_event_imports": {"insights": ["purchase is imported as a secondary conversion — bidding cannot use it."]},
+            "tracking_events": {"insights": [], "missing": ["sign_up"]},
+            "consent": {
+                "errors": 0, "warnings": 1,
+                "findings": [
+                    {"id": "no-consent-update", "severity": "warning", "title": "Consent default without an update call",
+                     "detail": "No gtag('consent','update',...) call was found in the scanned source."},
+                ],
+            },
+        }, extra_context={"demo": True})
+        print(f"Demo tracking audit: {sample['score']}/100 ({sample['status']})")
+        written = False
+        for flag, fmt in (("--md", "md"), ("--html", "html"), ("--json", "json")):
+            if flag in options and options.index(flag) + 1 < len(options):
+                path = options[options.index(flag) + 1]
+                write_report(sample, path, fmt)
+                print(f"Written {fmt}: {path}")
+                written = True
+        if "--html" not in options and "--json" not in options and "--md" not in options:
+            print(render_markdown(sample) if "--markdown" in options else render_html(sample))
         return
 
     if args and args[0] == "audit":

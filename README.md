@@ -4,6 +4,13 @@
 
 Its focus is one question that costs advertisers real money: **did the click, the session and the conversion actually line up?** TrackProof joins ad clicks, GA4 sessions and events on your site, and separates a GDPR consent gap from broken tracking or a landing-page problem. Every change to an ad account is previewed first and applied only after you approve it.
 
+<p align="center"><img src="assets/approval-card.gif" alt="TrackProof approval card: Test run, Apply and Discard before any ad change"></p>
+<p align="center"><img src="assets/upload-card.gif" alt="TrackProof upload card for images and conversion CSVs"></p>
+
+**Who it is for:** agencies and in-house teams running Google Ads (plus Microsoft, Reddit, LinkedIn and Meta) who suspect their conversion numbers disagree between platforms. **How it differs from Google's official Ads MCP:** it is multi-platform, focuses on tracking/consent diagnostics, and keeps an explicit preview → test run → apply flow with budget caps and an audit log.
+
+Try a credential-free sample: `trackproof demo --html demo.html`
+
 ## What it does
 
 - **Tracking diagnosis** — `attribution_check` compares Ads-reported conversions with GA4 and labels the gap (consent, attribution window, broken tracking). `validate_tracking` and `audit_event_coverage` check code events against GTM tags and GA4 fires.

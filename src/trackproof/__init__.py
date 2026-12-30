@@ -38,6 +38,7 @@ Usage:
   trackproof init --config FILE   Install an existing config file non-interactively
   trackproof audit [options]      Run a scored tracking audit; --md/--html/--json FILE
   trackproof demo [--html FILE]   Generate a sample audit report with no credentials
+  trackproof doctor [--json]      Check config, tokens and dependencies offline
   trackproof serve [--transport http --host 127.0.0.1 --port 8000]
                                   Start the server (default stdio; http = Streamable HTTP)
   trackproof install-rules        Install orchestration rules for AI clients
@@ -129,6 +130,24 @@ def main() -> None:
             return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
 
         _start_server(transport=_sopt("--transport", "stdio"), host=_sopt("--host", "127.0.0.1"), port=_sopt("--port", "8000"))
+        return
+
+    if args and args[0] == "doctor":
+        import json as _json
+
+        from trackproof.doctor import run_doctor
+
+        options = args[1:]
+        config_path = options[options.index("--config") + 1] if "--config" in options and options.index("--config") + 1 < len(options) else None
+        report = run_doctor(config_path)
+        if "--json" in options:
+            print(_json.dumps(report, indent=2))
+        else:
+            print(f"TrackProof doctor: {report['status']} ({report['errors']} errors, {report['warnings']} warnings)")
+            for check in report["checks"]:
+                print(f"  [{check['status']}] {check['name']}: {check['detail']}")
+        if report["status"] == "error":
+            sys.exit(1)
         return
 
     if args and args[0] == "demo":

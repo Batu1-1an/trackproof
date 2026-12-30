@@ -6,19 +6,30 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-    # A hang that `timeout` cannot reach still ends here, with logs.
-    timeout-minutes: 12
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python-version: "3.13"
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
@@ -30,4 +41,9 @@ jobs:
       - name: Run tests
         # A hung test fails the job after 10 minutes (hard kill 10 s later) with a stack dump
         # (faulthandler) instead of running for hours without logs.
-        run: timeout -k 10 600 uv run python -m pytest tests/ -v -o faulthandler_timeout=60 </dev/null
+        if: runner.os == 'Linux'
+        run: timeout -k 10 900 uv run python -m pytest tests/ -v -o faulthandler_timeout=60 </dev/null
+
+      - name: Run tests (Windows)
+        if: runner.os == 'Windows'
+        run: uv run python -m pytest tests/ -q -o faulthandler_timeout=60

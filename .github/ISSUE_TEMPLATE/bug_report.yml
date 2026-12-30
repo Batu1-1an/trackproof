@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in TrackProof does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Do not paste OAuth tokens, client secrets or customer PII.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the tool name, the arguments (redact IDs if needed) and the error text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TrackProof version
+      description: Output of `trackproof --version` or `health_check` (`trackproof_version`).
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: MCP client
+      options: [Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Other]
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS

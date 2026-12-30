@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a workflow, tool or integration.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the marketing/tracking task, not only the tool you want.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Google Ads, GA4, Google Tag Manager, Search Console, Merchant Center, Microsoft Advertising, Reddit Ads, LinkedIn Ads, Meta Ads, Consent / tracking code, Other]

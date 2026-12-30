@@ -47,7 +47,7 @@ jobs:
           if [ "${{ matrix.python-version }}" = "3.13" ]; then
             COV="--cov=trackproof --cov-report=term-missing:skip-covered"
           fi
-          timeout -k 10 900 uv run python -m pytest tests/ -q $COV -o faulthandler_timeout=60 </dev/null
+          timeout -k 10 900 uv run python -m pytest tests/ -q -n auto $COV -o faulthandler_timeout=60 </dev/null
 
       - name: Run tests (Windows)
         if: runner.os == 'Windows'

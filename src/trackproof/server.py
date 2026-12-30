@@ -3329,6 +3329,50 @@ def check_key_event_imports(
     )
 
 
+@_tool(title="Reconcile orders with platform conversions", annotations=_LOCAL_READONLY, tags={"tracking"})
+@_safe
+def reconcile_orders(
+    orders_csv_path: str = "",
+    platform_csv_path: str = "",
+    order_date_column: str = "",
+    order_total_column: str = "",
+    order_status_column: str = "",
+    platform_date_column: str = "",
+    platform_conversions_column: str = "",
+    platform_value_column: str = "",
+) -> dict:
+    """Compare a Shopify/WooCommerce order export CSV with a platform conversions CSV by day.
+
+    Local-only cross-check for tracking audits: joins daily order counts and
+    revenue (cancelled/refunded rows ignored) with platform-reported
+    conversions/value, then reports the per-day gap and an overall warning
+    when the difference is 20% or more. Column names are auto-detected;
+    override them when your export uses different headings.
+
+    Args:
+        orders_csv_path: Path to the order export (Shopify/WooCommerce CSV).
+        platform_csv_path: Path to the daily platform CSV (Ads/GA4 export).
+        order_date_column: Orders CSV date column (optional override).
+        order_total_column: Orders CSV total/revenue column (optional).
+        order_status_column: Orders CSV status column to filter cancelled/refunded.
+        platform_date_column: Platform CSV date column (optional override).
+        platform_conversions_column: Platform CSV conversions column (optional).
+        platform_value_column: Platform CSV revenue/value column (optional).
+    """
+    from trackproof.reconcile import reconcile_conversions as _impl
+
+    return _impl(
+        orders_csv=orders_csv_path,
+        platform_csv=platform_csv_path,
+        order_date_column=order_date_column,
+        order_total_column=order_total_column,
+        order_status_column=order_status_column,
+        platform_date_column=platform_date_column,
+        platform_conversions_column=platform_conversions_column,
+        platform_value_column=platform_value_column,
+    )
+
+
 @_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking", "gtm"})
 @_safe
 def consent_mode_check(html: str = "", url: str = "", code_path: str = "") -> dict:

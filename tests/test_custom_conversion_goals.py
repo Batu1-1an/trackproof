@@ -8,7 +8,6 @@ import pytest
 from google.ads.googleads.client import GoogleAdsClient
 
 from trackproof.ads import custom_conversion_goals as cg
-from trackproof.ads import write
 from trackproof.ads.client import GOOGLE_ADS_API_VERSION
 from trackproof.config import TrackProofConfig, AdsConfig, SafetyConfig
 

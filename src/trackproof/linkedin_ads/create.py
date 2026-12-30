@@ -15,11 +15,11 @@ page post, a text ad and an ad opening a lead form.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
-from trackproof.linkedin_ads.client import li_get, urn, urn_id
-from trackproof.linkedin_ads.read import _money, account_meta
+from trackproof.linkedin_ads.client import urn, urn_id
+from trackproof.linkedin_ads.read import account_meta
 from trackproof.linkedin_ads.write import (
     _amount,
     _blocked,

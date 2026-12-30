@@ -42,8 +42,31 @@ jobs:
         # A hung test fails the job after 10 minutes (hard kill 10 s later) with a stack dump
         # (faulthandler) instead of running for hours without logs.
         if: runner.os == 'Linux'
-        run: timeout -k 10 900 uv run python -m pytest tests/ -v -o faulthandler_timeout=60 </dev/null
+        run: |
+          COV=""
+          if [ "${{ matrix.python-version }}" = "3.13" ]; then
+            COV="--cov=trackproof --cov-report=term-missing:skip-covered"
+          fi
+          timeout -k 10 900 uv run python -m pytest tests/ -q $COV -o faulthandler_timeout=60 </dev/null
 
       - name: Run tests (Windows)
         if: runner.os == 'Windows'
         run: uv run python -m pytest tests/ -q -o faulthandler_timeout=60
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - run: uv sync --locked --extra dev
+      - name: Ruff
+        run: uv run ruff check src/trackproof scripts tests
+      - name: Mypy
+        run: uv run mypy

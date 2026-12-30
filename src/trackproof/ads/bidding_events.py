@@ -263,7 +263,7 @@ def _draft(
         errors.append("conversion_rate_change_pct: between -90 and 900, and not 0 (0 would change nothing)")
     if action == "create":
         if not name:
-            errors.append(f"name is required: what the period is (e.g. 'Black Friday sale', 'Tracking outage')")
+            errors.append("name is required: what the period is (e.g. 'Black Friday sale', 'Tracking outage')")
         if not start or not end:
             errors.append("start and end are required: YYYY-MM-DD (whole days) or YYYY-MM-DD HH:MM")
         if kind == "seasonality" and pct is None:

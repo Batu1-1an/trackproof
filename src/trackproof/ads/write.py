@@ -3385,7 +3385,7 @@ def confirm_and_apply(
     to make real changes.
     """
     from trackproof.safety.audit import log_mutation
-    from trackproof.safety.preview import claim_plan, get_plan, remove_plan, store_plan
+    from trackproof.safety.preview import claim_plan, get_plan, store_plan
 
     plan = get_plan(plan_id)
     if plan is None:
@@ -7528,6 +7528,4 @@ from trackproof.ads.assets import (  # noqa: E402
     _apply_update_callout,
     _apply_update_sitelink,
     _apply_update_structured_snippet,
-    draft_callouts,
-    draft_structured_snippets,
 )

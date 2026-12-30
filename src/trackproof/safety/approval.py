@@ -41,6 +41,7 @@ from pydantic import BaseModel, Field
 from trackproof.safety.card_pictures import PICTURE_TOOL, picture_rows
 
 if TYPE_CHECKING:
+    from trackproof.config import TrackProofConfig
     from trackproof.safety.preview import ChangePlan
 
 UI_EXTENSION_ID = "io.modelcontextprotocol/ui"

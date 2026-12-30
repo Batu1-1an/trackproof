@@ -2879,7 +2879,7 @@ def test_url_check_connects_to_the_checked_address_not_a_second_lookup(monkeypat
     import http.server
     import socket
 
-    from trackproof.ads import image_fetch, write
+    from trackproof.ads import write
 
     hits = []
 

@@ -11,7 +11,7 @@ from typing import Annotated, Any, Callable
 from fastmcp import FastMCP
 from fastmcp.server.middleware import Middleware
 from fastmcp.utilities.docstring_parsing import parse_docstring
-from mcp.types import Icon, ToolAnnotations
+from mcp.types import ToolAnnotations
 from pydantic import BeforeValidator, TypeAdapter
 
 from trackproof import __version__, diagnostics

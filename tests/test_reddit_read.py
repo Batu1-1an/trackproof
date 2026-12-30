@@ -605,9 +605,9 @@ class TestHistoryAndForecast:
         })
         with ctx:
             result = read.search_reddit_targeting(
-                config, kind="community_suggestions", query="r/PPC, googleads", website_url="https://trackproof.example", limit=5,
+                config, kind="community_suggestions", query="r/PPC, googleads", website_url="https://example.com", limit=5,
             )
-        assert calls[0][2] == {"page.size": 5, "names": "PPC,googleads", "website_url": "https://trackproof.example"}
+        assert calls[0][2] == {"page.size": 5, "names": "PPC,googleads", "website_url": "https://example.com"}
         assert result["results"][0]["name"] == "digital_marketing"
         with pytest.raises(ValueError, match="community_suggestions needs"):
             read.search_reddit_targeting(config, kind="community_suggestions")

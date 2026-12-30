@@ -205,10 +205,10 @@ def test_import_check_needs_both_accounts(kwargs, message):
 
 def test_hidden_imports_from_linking_are_not_imported_yet():
     # Seen live: linking GA4 created both actions as HIDDEN and not primary.
-    actions = [_action(1, "sign_up", primary=False, status="HIDDEN", name="trackproof.example (web) sign_up")]
+    actions = [_action(1, "sign_up", primary=False, status="HIDDEN", name="example.com (web) sign_up")]
     result, _ = _imports(actions, [], [{"eventName": "sign_up", "keyEvents": "0"}], key_events=("sign_up",))
     assert result["insights"] == [
-        "'sign_up' is not imported yet: Google Ads created 'trackproof.example (web) sign_up' when the property "
+        "'sign_up' is not imported yet: Google Ads created 'example.com (web) sign_up' when the property "
         "was linked, but it stays hidden and records no conversions until it is imported "
         "(draft_conversion_tracking_setup does it, or Google Ads → Goals → Summary → Create conversion action → "
         "Conversions on a website, with the GA4 property as data source → tick the event)."

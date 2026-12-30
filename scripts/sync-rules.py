@@ -19,6 +19,7 @@ Run this after editing ``trackproof.mdc`` or any command file.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -45,13 +46,43 @@ def extract_body(content: str) -> str:
     return content[end + 3:].lstrip("\n")
 
 
-def sync_rules() -> str:
-    """Sync the rules content. Returns the rendered Claude-format content."""
+def render_rules() -> str:
+    """Render the Claude-format rules from the canonical Cursor source."""
     if not CURSOR_RULES.exists():
         raise FileNotFoundError(f"Canonical rules not found: {CURSOR_RULES}")
-
     body = extract_body(CURSOR_RULES.read_text(encoding="utf-8"))
-    rendered = CLAUDE_FRONTMATTER + "\n" + body
+    return CLAUDE_FRONTMATTER + "\n" + body
+
+
+def rules_drift() -> list[Path]:
+    """Targets that differ from the rendered canonical rules."""
+    rendered = render_rules()
+    stale: list[Path] = []
+    for target in (CLAUDE_RULES, PACKAGE_RULES):
+        if not target.exists() or target.read_text(encoding="utf-8") != rendered:
+            stale.append(target)
+    return stale
+
+
+def commands_drift() -> list[str]:
+    """Command files missing from or different in the packaged copy."""
+    if not CLAUDE_COMMANDS_DIR.is_dir():
+        return []
+    problems: list[str] = []
+    source = {p.name: p for p in CLAUDE_COMMANDS_DIR.glob("*.md")}
+    for name, path in source.items():
+        target = PACKAGE_COMMANDS_DIR / name
+        if not target.exists() or target.read_bytes() != path.read_bytes():
+            problems.append(f"stale command: {name}")
+    for packaged in PACKAGE_COMMANDS_DIR.glob("*.md"):
+        if packaged.name not in source:
+            problems.append(f"stale packaged command: {packaged.name}")
+    return problems
+
+
+def sync_rules() -> str:
+    """Sync the rules content. Returns the rendered Claude-format content."""
+    rendered = render_rules()
 
     CLAUDE_RULES.parent.mkdir(parents=True, exist_ok=True)
     CLAUDE_RULES.write_text(rendered, encoding="utf-8")
@@ -83,6 +114,19 @@ def sync_commands() -> int:
 
 
 def main() -> None:
+    if "--check" in sys.argv[1:]:
+        stale = rules_drift()
+        problems = commands_drift()
+        for path in stale:
+            print(f"Out of date: {path.relative_to(REPO_ROOT)}")
+        for problem in problems:
+            print(problem)
+        if stale or problems:
+            print("Run: python scripts/sync-rules.py")
+            sys.exit(1)
+        print("Rules and commands are in sync.")
+        return
+
     sync_rules()
     cmd_count = sync_commands()
 

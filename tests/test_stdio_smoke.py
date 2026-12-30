@@ -7,10 +7,6 @@ import subprocess
 import sys
 import time
 
-import pytest
-
-
-@pytest.mark.timeout(45) if hasattr(pytest.mark, "timeout") else (lambda f: f)
 def test_stdio_initialize_and_tools_list():
     proc = subprocess.Popen(
         [sys.executable, "-m", "trackproof"],

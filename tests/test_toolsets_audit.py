@@ -48,6 +48,7 @@ def test_tracking_toolset_is_self_contained(tmp_path):
 def test_unconfigured_google_surfaces_are_hidden(tmp_path):
     names = _tools_with_env({"HOME": str(tmp_path)})
     assert "run_gsc_report" not in names
-    assert "audit_event_coverage" not in names
+    assert "list_gtm_accounts" not in names
     assert "get_merchant_feed_health" not in names
+    assert "audit_event_coverage" in names  # tracking-tagged, not a Google-config surface
     assert "health_check" in names

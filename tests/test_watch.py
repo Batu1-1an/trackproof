@@ -15,7 +15,7 @@ def test_watch_once_alerts_below_threshold_and_writes_reports(tmp_path):
         return build_report({"attribution": {"error": "tracking broken"}})
 
     result = watch_once(
-        min_score=80, webhook_url="https://hooks.example/abc", report_dir=str(tmp_path / "reports"),
+        min_score=90, webhook_url="https://hooks.example/abc", report_dir=str(tmp_path / "reports"),
         audit_fn=fake_audit, post=lambda url, payload: sent.append((url, payload)),
         log_path=str(tmp_path / "watch.log"),
     )

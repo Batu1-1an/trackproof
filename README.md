@@ -4,8 +4,8 @@
 
 Its focus is one question that costs advertisers real money: **did the click, the session and the conversion actually line up?** TrackProof joins ad clicks, GA4 sessions and events on your site, and separates a GDPR consent gap from broken tracking or a landing-page problem. Every change to an ad account is previewed first and applied only after you approve it.
 
-<p align="center"><img src="assets/approval-card.gif" alt="TrackProof approval card: Test run, Apply and Discard before any ad change"></p>
-<p align="center"><img src="assets/upload-card.gif" alt="TrackProof upload card for images and conversion CSVs"></p>
+<p align="center"><img src="assets/cli-demo.gif" alt="TrackProof CLI: help output, trackproof demo report and trackproof doctor checks"></p>
+<p align="center"><img src="assets/audit-report.gif" alt="TrackProof demo tracking audit report: 71/100 warning score, checks table and findings"></p>
 
 **Who it is for:** agencies and in-house teams running Google Ads (plus Microsoft, Reddit, LinkedIn and Meta) who suspect their conversion numbers disagree between platforms. **How it differs from Google's official Ads MCP:** it is multi-platform, focuses on tracking/consent diagnostics, and keeps an explicit preview → test run → apply flow with budget caps and an audit log.
 

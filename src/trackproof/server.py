@@ -1045,10 +1045,12 @@ def _safe(fn: Callable) -> Callable:
 @_safe
 def health_check() -> dict:
     """Test TrackProof connectivity — checks OAuth token, GA4 API, Google Ads API,
-    and (when configured) the Reddit Ads and Microsoft Advertising APIs.
+    and every other configured surface (GSC, GTM, Merchant Center, PageSpeed,
+    Reddit Ads, Microsoft Advertising, LinkedIn Ads, Meta Ads) plus views.
 
-    Returns the status of each service and actionable guidance when something
-    is broken, which makes it the diagnostic for failures in other tools.
+    Returns the status of each service, an overall ``status`` ("ok" or
+    "degraded") and actionable guidance when something is broken. This is the
+    diagnostic to call first when another tool fails.
     """
     from trackproof.ads.client import GOOGLE_ADS_API_VERSION
 
@@ -1058,6 +1060,9 @@ def health_check() -> dict:
         "config": "ok",
         "google_ads_api_version": GOOGLE_ADS_API_VERSION,
     }
+    cfg = current_config()
+    if cfg.source_path:
+        status["config_path"] = cfg.source_path
 
     try:
         from google.ads.googleads.client import _DEFAULT_VERSION
@@ -1252,6 +1257,89 @@ def health_check() -> dict:
     elif "list_meta_ad_accounts" in _offered_tool_names():
         status["meta_ads"] = "not_configured"
 
+    # Config sanity: report missing core settings as warnings, not errors.
+    warnings: list[str] = []
+    if not cfg.ga4.property_id and not cfg.ads.customer_id:
+        warnings.append(
+            "No GA4 property or Google Ads customer id is configured. Run `trackproof init`."
+        )
+    if bool(cfg.gtm.account_id) != bool(cfg.gtm.container_id):
+        warnings.append("gtm.account_id and gtm.container_id should be set together.")
+    if warnings:
+        status["config_warnings"] = warnings
+
+    def _surface_error(surface: str, exc: Exception) -> None:
+        parsed = _structured_error("health_check", exc)
+        status[surface] = "error"
+        status[f"{surface}_error"] = parsed["error"]
+        if "hint" in parsed:
+            status[f"{surface}_hint"] = parsed["hint"]
+        if "auth_error" in parsed:
+            status[f"{surface}_auth_error"] = parsed["auth_error"]
+
+    if cfg.gsc.site_url:
+        try:
+            from trackproof.gsc.reports import list_gsc_sites
+
+            list_gsc_sites(cfg)
+            status["gsc"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            _surface_error("gsc", e)
+    else:
+        status["gsc"] = "not_configured"
+
+    if cfg.gtm.account_id and cfg.gtm.container_id:
+        try:
+            from trackproof.gtm.read import get_live_container
+
+            get_live_container(cfg, account_id=cfg.gtm.account_id, container_id=cfg.gtm.container_id)
+            status["gtm"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            _surface_error("gtm", e)
+    else:
+        status["gtm"] = "not_configured"
+
+    if cfg.merchant.account_id:
+        try:
+            from trackproof.merchant.read import list_merchant_accounts
+
+            payload = list_merchant_accounts(cfg)
+            if isinstance(payload, dict) and payload.get("error"):
+                status["merchant"] = "error"
+                status["merchant_error"] = payload["error"]
+                if payload.get("hint"):
+                    status["merchant_hint"] = payload["hint"]
+            else:
+                status["merchant"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            _surface_error("merchant", e)
+    else:
+        status["merchant"] = "not_configured"
+
+    # PageSpeed works keyless with a low quota; a key only raises the quota,
+    # so no network call is needed to report it.
+    status["pagespeed"] = "configured" if cfg.pagespeed.api_key else "keyless"
+
+    try:
+        from trackproof.views import prefab_installed, views_enabled
+
+        if views_enabled():
+            status["views"] = "enabled"
+        elif cfg.views.enabled and not prefab_installed():
+            status["views"] = "missing_dependency"
+        else:
+            status["views"] = "disabled"
+    except Exception:  # noqa: BLE001
+        status["views"] = "unknown"
+
+    failing = sorted(
+        key for key, value in status.items()
+        if isinstance(value, str) and value == "error" and not key.endswith("_error")
+    )
+    status["status"] = "degraded" if failing else "ok"
+    if failing:
+        status["failing_services"] = failing
+
     if status["ga4"] == "error" or status["ads"] == "error":
         if status.get("ads_hint"):
             status["hint"] = status["ads_hint"]
@@ -1259,6 +1347,11 @@ def health_check() -> dict:
             status["hint"] = status["ga4_hint"]
     elif status.get("reddit") == "error" and status.get("reddit_hint"):
         status["hint"] = status["reddit_hint"]
+    elif failing:
+        for surface in failing:
+            if status.get(f"{surface}_hint"):
+                status["hint"] = status[f"{surface}_hint"]
+                break
 
     if _HIDDEN_TAGS:
         status["hidden_toolsets"] = {

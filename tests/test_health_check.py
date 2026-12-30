@@ -225,3 +225,45 @@ def test_a_hosted_workspace_without_microsoft_is_not_probed(monkeypatch):
         runtime.set_tool_visibility(None)
         auth.set_credentials_provider(previous)
     assert "microsoft_ads" not in status
+
+
+def test_health_check_reports_overall_status_and_extra_surfaces(monkeypatch, stub_other_services):
+    status = _health(
+        monkeypatch,
+        config=TrackProofConfig(),
+        summaries=_summaries(),
+        probe=lambda _c, _p: None,
+    )
+    assert status["status"] == "ok"
+    assert status["gsc"] == "not_configured"
+    assert status["gtm"] == "not_configured"
+    assert status["merchant"] == "not_configured"
+    assert status["pagespeed"] == "keyless"
+    assert status["views"] in ("disabled", "enabled", "missing_dependency")
+
+def test_health_check_marks_a_failing_gsc_probe_as_degraded(monkeypatch, stub_other_services):
+    from trackproof.config import GscConfig
+    import trackproof.gsc.reports as gsc_reports
+
+    def boom(_cfg):
+        raise RuntimeError("403 insufficientPermissions")
+
+    monkeypatch.setattr(gsc_reports, "list_gsc_sites", boom)
+    status = _health(
+        monkeypatch,
+        config=TrackProofConfig(gsc=GscConfig(site_url="sc-domain:example.com")),
+        summaries=_summaries(),
+        probe=lambda _c, _p: None,
+    )
+    assert status["gsc"] == "error"
+    assert status["status"] == "degraded"
+    assert "gsc" in status["failing_services"]
+
+def test_health_check_warns_when_core_ids_are_missing(monkeypatch, stub_other_services):
+    status = _health(
+        monkeypatch,
+        config=TrackProofConfig(),
+        summaries=_summaries(),
+        probe=lambda _c, _p: None,
+    )
+    assert any("trackproof init" in w for w in status["config_warnings"])

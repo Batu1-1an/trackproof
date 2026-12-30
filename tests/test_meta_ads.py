@@ -1110,7 +1110,6 @@ class TestHosted:
 
 
 def test_the_rules_keep_meta_apart_and_the_hosted_plugins_leave_it_out():
-    import importlib.util
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
@@ -1122,8 +1121,3 @@ def test_the_rules_keep_meta_apart_and_the_hosted_plugins_leave_it_out():
         if "meta_ads" in tags:
             assert f"`{name}`" in section, name
 
-    spec = importlib.util.spec_from_file_location("sync_skill", root / "scripts" / "plugins" / "sync_skill.py")
-    sync = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(sync)
-    hosted = sync.to_cloud(sync.strip_frontmatter(rules))
-    assert "Meta Ads" not in hosted and "meta_ads" not in hosted

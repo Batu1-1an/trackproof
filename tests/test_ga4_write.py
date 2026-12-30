@@ -23,7 +23,7 @@ def clear_pending_plans():
 def config() -> TrackProofConfig:
     return TrackProofConfig(
         ga4=GA4Config(property_id="properties/123456"),
-        safety=SafetyConfig(require_dry_run=True),
+        safety=SafetyConfig(require_dry_run=True, two_phase_apply=False),
     )
 
 

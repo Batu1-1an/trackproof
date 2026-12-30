@@ -119,6 +119,7 @@ def _config(tmp_path, *, write=True, blocked=None, require_dry_run=False):
         gsc=GscConfig(site_url=SITE, write_enabled=write),
         safety=SafetyConfig(
             require_dry_run=require_dry_run,
+            two_phase_apply=False,
             log_file=str(tmp_path / "audit.log"),
             blocked_operations=blocked or [],
         ),

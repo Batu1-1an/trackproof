@@ -21,7 +21,7 @@ def _store():
 
 @pytest.fixture
 def config(tmp_path):
-    return TrackProofConfig(safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), require_dry_run=False))
+    return TrackProofConfig(safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), require_dry_run=False, two_phase_apply=False))
 
 
 def _plan(operation="add_keywords", entity_type="keyword", entity_id="", platform="", **changes):

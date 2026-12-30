@@ -16,7 +16,7 @@ from trackproof.safety.preview import ChangePlan, get_plan, remove_plan, store_p
 @pytest.fixture
 def config(tmp_path):
     return TrackProofConfig(
-        safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), require_dry_run=False)
+        safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), require_dry_run=False, two_phase_apply=False)
     )
 
 

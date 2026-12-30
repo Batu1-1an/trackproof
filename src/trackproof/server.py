@@ -3373,7 +3373,7 @@ def reconcile_orders(
     )
 
 
-@_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking", "gtm"})
+@_tool(title="Consent Mode check", annotations=_READONLY, tags={"tracking"})
 @_safe
 def consent_mode_check(html: str = "", url: str = "", code_path: str = "") -> dict:
     """Check Consent Mode v2 gaps in a page snippet, a URL or a local code folder.
@@ -3399,7 +3399,7 @@ def consent_mode_check(html: str = "", url: str = "", code_path: str = "") -> di
     return _impl(html=html, url=url, code_path=code_path)
 
 
-@_tool(title="Tracking coverage audit", annotations=_READONLY, tags={"gtm", "tracking"})
+@_tool(title="Tracking coverage audit", annotations=_READONLY, tags={"tracking"})
 @_safe
 def audit_event_coverage(
     expected_events: list[str],
@@ -13456,7 +13456,7 @@ if _os.getenv("TRACKPROOF_DEBUG_TOOLS", "").lower() in ("1", "true", "yes", "on"
         pass
 
 
-@_tool(title="Tracking audit", annotations=_READONLY, tags={"tracking", "ads:read", "ga4"})
+@_tool(title="Tracking audit", annotations=_READONLY, tags={"tracking"})
 @_safe
 def run_tracking_audit(
     date_range_start: str = "",

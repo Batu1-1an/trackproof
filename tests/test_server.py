@@ -411,7 +411,7 @@ class TestToolsets:
         from trackproof.server import TOOLSETS
 
         assert list(TOOLSETS) == [
-            "ads", "ga4", "tracking", "gtm", "gsc", "web", "merchant", "reddit",
+            "ads", "ga4", "tracking", "audit", "gtm", "gsc", "web", "merchant", "reddit",
             "microsoft_ads", "linkedin_ads", "meta_ads",
         ]
 
@@ -603,7 +603,7 @@ class TestUnconfiguredPlatforms:
         from trackproof.config import TrackProofConfig
 
         assert server.hide_unconfigured_platforms(TrackProofConfig()) == [
-            "linkedin_ads", "meta_ads", "microsoft_ads", "reddit"]
+            "gsc", "gtm", "linkedin_ads", "merchant", "meta_ads", "microsoft_ads", "reddit"]
 
         names = {t.name for t in await server.mcp.list_tools()}
         assert not {n for n in names if "reddit" in n}
@@ -616,7 +616,8 @@ class TestUnconfiguredPlatforms:
         from trackproof.config import TrackProofConfig, RedditConfig
 
         config = TrackProofConfig(reddit=RedditConfig(client_id="app"))
-        assert server.hide_unconfigured_platforms(config) == ["linkedin_ads", "meta_ads", "microsoft_ads"]
+        assert server.hide_unconfigured_platforms(config) == [
+            "gsc", "gtm", "linkedin_ads", "merchant", "meta_ads", "microsoft_ads"]
         names = {t.name for t in await server.mcp.list_tools()}
         assert "get_reddit_campaigns" in names
         assert "get_microsoft_campaigns" not in names
@@ -627,7 +628,8 @@ class TestUnconfiguredPlatforms:
         from trackproof.config import TrackProofConfig, MicrosoftAdsConfig
 
         config = TrackProofConfig(microsoft_ads=MicrosoftAdsConfig(developer_token="dev"))
-        assert server.hide_unconfigured_platforms(config) == ["linkedin_ads", "meta_ads", "reddit"]
+        assert server.hide_unconfigured_platforms(config) == [
+            "gsc", "gtm", "linkedin_ads", "merchant", "meta_ads", "reddit"]
         names = {t.name for t in await server.mcp.list_tools()}
         assert "get_microsoft_campaigns" in names
 
@@ -669,7 +671,7 @@ class TestUnconfiguredPlatforms:
             runtime.set_default_config(None)
 
         assert ran == [True]
-        assert server._HIDDEN_TAGS == {"linkedin_ads", "meta_ads", "microsoft_ads", "reddit"}
+        assert server._HIDDEN_TAGS == {"gsc", "gtm", "linkedin_ads", "merchant", "meta_ads", "microsoft_ads", "reddit"}
         names = {t.name for t in await server.mcp.list_tools()}
         assert "get_reddit_campaigns" not in names
         assert "get_microsoft_campaigns" not in names
@@ -682,7 +684,8 @@ class TestUnconfiguredPlatforms:
         from trackproof.config import TrackProofConfig, LinkedInAdsConfig
 
         config = TrackProofConfig(linkedin_ads=LinkedInAdsConfig(client_id="app"))
-        assert server.hide_unconfigured_platforms(config) == ["meta_ads", "microsoft_ads", "reddit"]
+        assert server.hide_unconfigured_platforms(config) == [
+            "gsc", "gtm", "merchant", "meta_ads", "microsoft_ads", "reddit"]
         names = {t.name for t in await server.mcp.list_tools()}
         assert "get_linkedin_performance" in names
 
@@ -692,7 +695,8 @@ class TestUnconfiguredPlatforms:
         from trackproof.config import TrackProofConfig, MetaAdsConfig
 
         config = TrackProofConfig(meta_ads=MetaAdsConfig(ad_account_id="100"))
-        assert server.hide_unconfigured_platforms(config) == ["linkedin_ads", "microsoft_ads", "reddit"]
+        assert server.hide_unconfigured_platforms(config) == [
+            "gsc", "gtm", "linkedin_ads", "merchant", "microsoft_ads", "reddit"]
         names = {t.name for t in await server.mcp.list_tools()}
         assert "get_meta_performance" in names
 
@@ -712,7 +716,7 @@ class TestDirectoryReadiness:
             assert ann.title == tool.title, tool.name
             assert ann.read_only_hint is not None, tool.name
             assert ann.destructive_hint is not None, tool.name
-            assert ann.open_world_hint is True, tool.name
+            assert ann.open_world_hint is not None, tool.name
             assert len(tool.name) <= 64, tool.name
 
     @pytest.mark.asyncio

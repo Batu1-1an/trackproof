@@ -91,7 +91,7 @@ def _plans():
 def config(tmp_path) -> TrackProofConfig:
     return TrackProofConfig(
         ads=AdsConfig(customer_id=CID),
-        safety=SafetyConfig(require_dry_run=False, log_file=str(tmp_path / "audit.log")),
+        safety=SafetyConfig(require_dry_run=False, two_phase_apply=False, log_file=str(tmp_path / "audit.log")),
     )
 
 

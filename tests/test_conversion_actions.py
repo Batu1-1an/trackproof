@@ -68,7 +68,7 @@ def clear_pending_plans():
 def config() -> TrackProofConfig:
     return TrackProofConfig(
         ads=AdsConfig(customer_id="123-456-7890"),
-        safety=SafetyConfig(require_dry_run=True),
+        safety=SafetyConfig(require_dry_run=True, two_phase_apply=False),
     )
 
 
@@ -1354,6 +1354,7 @@ class TestDraftUploadCallConversions:
         cfg = TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 blocked_operations=["upload_call_conversions"]
             ),
         )
@@ -2999,7 +3000,7 @@ class TestUploadFlowThroughConfirmAndApply:
         safety.setdefault("require_dry_run", False)
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
-            safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), **safety),
+            safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), two_phase_apply=False, **safety),
         )
 
     def _draft(self, config, tmp_path, monkeypatch):
@@ -3081,6 +3082,7 @@ class TestDryRunUsesValidateOnly:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=True, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -3198,7 +3200,7 @@ class TestPartialUploadRetiresThePlan:
         safety.setdefault("require_dry_run", False)
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
-            safety=SafetyConfig(log_file=str(tmp_path / "audit.log"), **safety),
+            safety=SafetyConfig(two_phase_apply=False, log_file=str(tmp_path / "audit.log"), **safety),
         )
 
     def _plan(self, tmp_path, monkeypatch, *, rows=2501, fail_on_call=2):
@@ -3871,6 +3873,7 @@ class TestPerLineErrors:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -3985,6 +3988,7 @@ class TestThePlanIsClaimedBeforeUploading:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -4178,6 +4182,7 @@ class TestAPreSendFailureKeepsThePlan:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -4328,6 +4333,7 @@ class TestNothingSentIsClassifiedHonestly:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -4468,6 +4474,7 @@ class TestClaimFallbackAndUnknownStatus:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -4622,6 +4629,7 @@ class TestUnreadableResponseAndTimeZoneRows:
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
             safety=SafetyConfig(
+                two_phase_apply=False,
                 require_dry_run=False, log_file=str(tmp_path / "audit.log")
             ),
         )
@@ -5006,7 +5014,7 @@ class TestPrehashedEcIdentifiers:
     def test_the_dry_run_uploads_the_digests_validate_only(self, tmp_path, monkeypatch):
         config = TrackProofConfig(
             ads=AdsConfig(customer_id="1234567890"),
-            safety=SafetyConfig(log_file=str(tmp_path / "audit.log")),
+            safety=SafetyConfig(two_phase_apply=False, log_file=str(tmp_path / "audit.log")),
         )
         upload = _FakeClickUploadService(results_count=1)
         client = _client_with(upload_service=upload, ads_service=_EchoActionRows("UPLOAD_CLICKS"))
@@ -5101,7 +5109,7 @@ class TestUpdateCategory:
         """require_dry_run off, so dry_run=False really applies."""
         return TrackProofConfig(
             ads=AdsConfig(customer_id="123-456-7890"),
-            safety=SafetyConfig(require_dry_run=False, log_file=str(tmp_path / "audit.log")),
+            safety=SafetyConfig(two_phase_apply=False, require_dry_run=False, log_file=str(tmp_path / "audit.log")),
         )
 
     def _ads(self, monkeypatch, category="DEFAULT"):

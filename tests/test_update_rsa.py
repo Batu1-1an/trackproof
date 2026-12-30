@@ -107,6 +107,7 @@ def config(tmp_path) -> TrackProofConfig:
         ads=AdsConfig(customer_id="123-456-7890"),
         safety=SafetyConfig(
             require_dry_run=False,
+            two_phase_apply=False,
             log_file=str(tmp_path / "audit.log"),
         ),
     )

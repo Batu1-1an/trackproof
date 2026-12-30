@@ -219,6 +219,7 @@ def _config(tmp_path, *, write=True, html=False, blocked=None, require_dry_run=F
         ),
         safety=SafetyConfig(
             require_dry_run=require_dry_run,
+            two_phase_apply=False,
             log_file=str(tmp_path / "audit.log"),
             blocked_operations=blocked or [],
         ),
@@ -289,7 +290,8 @@ class TestOptIn:
         from trackproof.auth import _ALL_SCOPES, _GTM_WRITE_SCOPES, _requested_scopes
 
         scopes = _requested_scopes(TrackProofConfig())
-        assert scopes == list(_ALL_SCOPES)
+        # Merchant `content` is requested only when a Merchant account is configured.
+        assert set(scopes) == set(_ALL_SCOPES) - {"https://www.googleapis.com/auth/content"}
         assert not set(_GTM_WRITE_SCOPES) & set(scopes)
 
     def test_write_scopes_requested_only_when_enabled(self):

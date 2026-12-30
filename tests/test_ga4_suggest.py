@@ -20,7 +20,7 @@ def clear_pending_plans():
 
 
 def _config(property_id="properties/123456"):
-    return TrackProofConfig(ga4=GA4Config(property_id=property_id), safety=SafetyConfig(require_dry_run=False))
+    return TrackProofConfig(ga4=GA4Config(property_id=property_id), safety=SafetyConfig(require_dry_run=False, two_phase_apply=False))
 
 
 def _plan(operation, entity_type="campaign", entity_id="111", **changes):

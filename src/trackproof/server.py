@@ -13412,6 +13412,82 @@ if _os.getenv("TRACKPROOF_DEBUG_TOOLS", "").lower() in ("1", "true", "yes", "on"
         pass
 
 
+@_tool(title="Tracking audit", annotations=_READONLY, tags={"tracking", "ads:read", "ga4"})
+@_safe
+def run_tracking_audit(
+    date_range_start: str = "",
+    date_range_end: str = "",
+    customer_id: str = "",
+    property_id: str = "",
+    conversion_events: _StrListOpt = None,
+    expected_events: _StrListOpt = None,
+    gtm_account_id: str = "",
+    gtm_container_id: str = "",
+    url: str = "",
+    code_path: str = "",
+    html: str = "",
+) -> dict:
+    """Run one scored tracking audit across Ads, GA4, GTM and consent, with next steps.
+
+    Combines attribution_check, audit_ga4_property, check_key_event_imports,
+    validate_tracking (when expected_events are given), audit_event_coverage
+    (when expected_events + GTM ids are given) and consent_mode_check (when
+    html, url or code_path is given). Sections that cannot run without
+    credentials or inputs are reported as skipped, never hidden. Returns a
+    0-100 score, status (healthy/warning/critical), normalised findings,
+    next_steps and every raw section. Export with render_markdown/render_html
+    or the `trackproof audit --html/--json` CLI.
+
+    Args:
+        date_range_start: Start date "YYYY-MM-DD" (default last 30 days).
+        date_range_end: End date "YYYY-MM-DD" (inclusive).
+        customer_id: Google Ads customer ID (defaults to config).
+        property_id: GA4 property "properties/123" (defaults to config).
+        conversion_events: GA4 event names to compare on the Ads side.
+        expected_events: Event names found in the site codebase.
+        gtm_account_id: GTM account id for audit_event_coverage.
+        gtm_container_id: GTM container id for audit_event_coverage.
+        url: Public page URL for the consent check.
+        code_path: Local folder/file for the consent check.
+        html: Raw HTML snippet for the consent check.
+    """
+    from trackproof.audit_report import build_report
+
+    sections: dict = {}
+
+    def _capture(name: str, fn) -> None:
+        try:
+            sections[name] = fn()
+        except Exception as exc:  # noqa: BLE001
+            sections[name] = {"error": str(exc)}
+
+    _capture("attribution", lambda: attribution_check(
+        date_range_start=date_range_start, date_range_end=date_range_end,
+        customer_id=customer_id, property_id=property_id, conversion_events=conversion_events,
+    ))
+    _capture("ga4_property", lambda: audit_ga4_property(property_id=property_id))
+    _capture("key_event_imports", lambda: check_key_event_imports(
+        date_range_start=date_range_start, date_range_end=date_range_end,
+        customer_id=customer_id, property_id=property_id,
+    ))
+    if expected_events:
+        _capture("tracking_events", lambda: validate_tracking(
+            expected_events=expected_events, property_id=property_id,
+        ))
+    if expected_events and gtm_account_id and gtm_container_id:
+        _capture("event_coverage", lambda: audit_event_coverage(
+            expected_events=expected_events, gtm_account_id=gtm_account_id,
+            gtm_container_id=gtm_container_id, property_id=property_id,
+        ))
+    if html or url or code_path:
+        _capture("consent", lambda: consent_mode_check(html=html, url=url, code_path=code_path))
+
+    return build_report(sections, extra_context={
+        "customer_id": customer_id, "property_id": property_id,
+        "date_range_start": date_range_start, "date_range_end": date_range_end,
+    })
+
+
 def _apply_toolsets_env() -> None:
     """Expose only the toolsets named in ``TRACKPROOF_TOOLSETS`` (comma-separated).
 

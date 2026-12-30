@@ -36,6 +36,7 @@ Usage:
   trackproof                      Start the MCP server (stdio, default)
   trackproof init                 Run the interactive setup wizard
   trackproof init --config FILE   Install an existing config file non-interactively
+  trackproof audit [options]      Run a scored tracking audit; --md/--html/--json FILE
   trackproof install-rules        Install orchestration rules for AI clients
   trackproof update-rules         Refresh the installed rules block
   trackproof uninstall-rules      Remove the installed rules block and commands
@@ -116,6 +117,49 @@ def main() -> None:
         except KeyboardInterrupt:
             print("\n\n  Cancelled.\n")
             sys.exit(130)
+        return
+
+    if args and args[0] == "audit":
+        from trackproof.audit_report import write_report
+        from trackproof.server import run_tracking_audit
+
+        options = args[1:]
+        def _opt(flag: str, default: str = "") -> str:
+            return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
+
+        def _list_opt(flag: str):
+            raw = _opt(flag)
+            return [x.strip() for x in raw.split(",") if x.strip()] if raw else None
+
+        report = run_tracking_audit(
+            date_range_start=_opt("--start"),
+            date_range_end=_opt("--end"),
+            customer_id=_opt("--customer"),
+            property_id=_opt("--property"),
+            conversion_events=_list_opt("--conversions"),
+            expected_events=_list_opt("--events"),
+            gtm_account_id=_opt("--gtm-account"),
+            gtm_container_id=_opt("--gtm-container"),
+            url=_opt("--url"),
+            code_path=_opt("--code-path"),
+        )
+        if report.get("error"):
+            print(f"trackproof audit: {report['error']}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Tracking audit: {report['score']}/100 ({report['status']})")
+        for finding in report.get("findings", [])[:10]:
+            print(f"  - [{finding['severity']}] {finding['section']}: {finding['message']}")
+        written = False
+        for flag, fmt in (("--md", "md"), ("--html", "html"), ("--json", "json")):
+            if flag in options:
+                path = _opt(flag)
+                if path:
+                    write_report(report, path, fmt)
+                    print(f"Written {fmt}: {path}")
+                    written = True
+        if not written and "--quiet" not in options:
+            from trackproof.audit_report import render_markdown
+            print(render_markdown(report))
         return
 
     if args and args[0] == "microsoft-login":

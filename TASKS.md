@@ -151,23 +151,20 @@ T24, T29, T30, T31, T32, T35, T36–T42.
 
 ---
 
-## Uygulama Durumu (30 Aralık 2026)
+## Uygulama Durumu (31 Aralık 2026)
 
 ### Tamamlandı
-T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu ve `v0.1.0` etiketi kullanıcı hesabı gerektirir), T07, T08, T09, T10, T11, T13, T14, T16, T17, T18, T19, T20, T21, T22, T26, T27, T28, T29, T30, T33, T35, T36, T37, T39 (pytest-xdist, `-n auto` ile CI'da paralel), T40, T41, T42.
+T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu ve `v0.1.0` etiketi kullanıcı hesabı gerektirir), T07, T08, T09, T10, T11, T13, T14, T15 (`draft_*` yeniden adlandırma + tutarlılık testi), T16, T17, T18, T19, T20, T21, T22, T23 (`server` deployment mode kaldırıldı; runtime config/tenant kancaları embedder API olarak kaldı), T25 (soğuk başlangıç ~4.9 sn; `audit --help`; CI başlangıç bütçesi), T26, T27, T28, T29, T30, T33, T35, T36, T37, T39 (pytest-xdist, `-n auto` ile CI'da paralel), T40, T41, T42.
 
 ### Kısmi tamamlanan
-- **T12:** Hatalar artık `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. `run_tracking_audit`, `consent_mode_check` ve `reconcile_orders` için `outputSchema` eklendi; diğer araçlar için henüz yok.
-- **T15:** Preview araç adları (`update_campaign` vb.) henüz `draft_*` olarak yeniden adlandırılmadı; araç açıklamaları ve approval card akışı preview olduğunu belirtiyor.
-- **T23:** Kural dosyaları ve README hosted ifadelerden temizlendi; `deployment_mode("server")` kod dalları hâlâ depoda (embedding API olarak dokümante edilmedi).
-- **T25:** HTTP/stdio başlangıç süresi testi eklendi; soğuk başlangıç için lazy import optimizasyonu yapılmadı.
+- **T12:** Hatalar `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. `run_tracking_audit`, `consent_mode_check`, `reconcile_orders`, GA4/GSC raporları ve Google Ads performans raporları için `outputSchema` eklendi; kalan yazma araçları için henüz yok.
+- **T24:** `server.py` 13.6k → 5.3k satır. GA4, GSC, Ads okuma, cross-reference, GTM, Reddit, LinkedIn, Meta, Microsoft, tracking, planning ve brand araçları `trackproof/tools/` modüllerine taşındı; araç listesi/etiket/şema çıktısı önce/sonra aynı. Kalan bölümler (health_check, uploads, Ads write, run_tracking_audit, toolsets) sonraki turlarda taşınabilir.
 - **T31:** TikTok Ads / Amazon API istemcileri eklenmedi; Shopify/WooCommerce CSV mutabakatı (`reconcile_orders`) eklendi.
 - **T32:** MCP Apps views yalnızca `get_campaign_performance` ile sınırlı; yeni audit görünümleri eklenmedi.
 - **T34:** `server.json` ve `glama.json` hazır; PyPI sonrası MCP Registry / Smithery / PulseMCP kaydı kullanıcı hesabı gerektirir (`docs/DISTRIBUTION.md`).
 - **T38:** CRM (HubSpot/Salesforce) adaptörleri eklenmedi.
 
 ### Açık kararlar
-- Hosted/server modu tamamen kaldırılsın mı? (T23)
-- `server.py` (13k satır) ne zaman `tools/` modüllerine bölünecek? (T24)
-- Preview araç adları kırıcı değişiklikle `draft_*` yapılsın mı? (T15)
 - PyPI Trusted Publisher ve `v0.1.0` etiketi ne zaman yayınlanacak? (T06/T34)
+- `server.py` kalan bölümleri ne zaman `tools/` altına taşınacak? (T24 devamı)
+- Kalan yazma araçları için `outputSchema` eklenecek mi? (T12 devamı)

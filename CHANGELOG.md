@@ -13,8 +13,15 @@ All notable changes are recorded here. GitHub Releases will also carry the notes
 - `audit` toolset (recommended tracking-audit starter set)
 - STDIO smoke test, eval schema tests, packaging tests, rules reference tests
 - Ruff, mypy, coverage, pre-commit and release workflow
+- Structured `outputSchema` for the audit, reconciliation, GA4, GSC and Google Ads report tools
+- `trackproof audit --help` usage text
+- `reconcile_orders` CSV order-vs-platform reconciliation and `trackproof watch` alerts
+- `trackproof doctor` offline diagnostics and `--profile` agency profiles
 
 ### Changed
+- **Breaking:** preview tools renamed to `draft_update_campaign`, `draft_update_keyword_bids`, `draft_pause_entity` and `draft_enable_entity` (internal plan operation names are unchanged)
+- Removed the hosted/server deployment mode branches; the package is self-hosted only
+- Split tool registrations from `server.py` into per-platform `trackproof/tools/` modules
 - `two_phase_apply` is on by default
 - `install-rules` defaults to lazy mode; `--inline` now works
 - Health check probes GSC, GTM, Merchant Center, PageSpeed and views and returns an overall verdict

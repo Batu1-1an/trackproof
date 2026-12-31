@@ -19,7 +19,7 @@ The registry namespace for GitHub accounts is `io.github.<user>/*`. `server.json
 
 - **Glama:** `glama.json` is present; claim the server at glama.ai after the repo is public.
 - **Smithery / PulseMCP / mcp.so:** submit the GitHub URL and a short description; these directories index public repositories.
-- **GitHub:** repository description and topics are set; make the repository public when ready.
+- **GitHub:** repository description and topics are set; the repository is public. Upload `assets/social-preview.png` (1280x640) under Settings → General → Social preview.
 
 ## 4. Docs site
 

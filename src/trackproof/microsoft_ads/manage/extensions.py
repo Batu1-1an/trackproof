@@ -387,16 +387,11 @@ def draft_microsoft_image_extension(
     media library (Media/Add), creates one ImageAdExtension per image and
     links them (AdExtensionsAssociations/Set).
     """
-    from trackproof.runtime import deployment_mode
-
     operation = "microsoft_add_image_extension"
     blocked = _guard(operation, config)
     if blocked:
         return blocked
     paths, urls, uploads = _clean(image_paths), _clean(image_urls), _clean(upload_ids)
-    if paths and deployment_mode() == "server":
-        return {"error": "image_paths can't be used here: local file paths aren't available on a hosted server; "
-                         "pass image_urls or upload_ids instead."}
     alt, display, url = (alt_text or "").strip(), (display_text or "").strip(), (final_url or "").strip()
     errors: list[str] = []
     warnings: list[str] = []

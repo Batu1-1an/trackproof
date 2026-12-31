@@ -192,7 +192,7 @@ def resolve_account(config: TrackProofConfig, ad_account_id: str = "") -> str:
 
         raise ValueError(
             "ad_account_id is required: pass it (see list_meta_ad_accounts) or "
-            + default_setting_hint("meta_ads.ad_account_id", "Settings → Meta Ads")
+            + default_setting_hint("meta_ads.ad_account_id")
             + "."
         )
     if not (account.isascii() and account.isdigit()):

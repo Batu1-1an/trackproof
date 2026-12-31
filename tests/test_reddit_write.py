@@ -1270,7 +1270,6 @@ class TestServerWrappers:
         from trackproof.reddit.auth import RedditAuthError
         from trackproof.server import _structured_error
 
-        runtime.set_deployment_mode("local")
         parsed = _structured_error("get_reddit_campaigns", RedditAuthError("invalid_grant", error_code="invalid_grant"))
         assert parsed["auth_error"] == "REDDIT_INVALID_GRANT"
         assert "reddit_token.json" in parsed["hint"]

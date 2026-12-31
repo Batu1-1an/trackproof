@@ -2,7 +2,6 @@
 
 import struct
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 from google.ads.googleads.client import GoogleAdsClient
@@ -72,13 +71,11 @@ def test_small_images_are_warned_not_refused(tmp_path):
     assert "100x100 is below the 300x300 minimum for a square" in warnings
 
 
-def test_blocked_operation_and_server_paths(tmp_path):
+def test_blocked_operation_stops_the_draft(tmp_path):
     blocked = image_library.draft_library_image_assets(
         _config(tmp_path, blocked_operations=["create_library_image_assets"]), upload_ids=_uploads((300, 300)),
     )
     assert "blocked" in blocked["error"]
-    with patch("trackproof.runtime.deployment_mode", return_value="server"):
-        assert "image_paths can't be used here" in _draft(tmp_path, image_paths=["/tmp/x.png"])["error"]
 
 
 class _FakeClient:

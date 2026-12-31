@@ -82,7 +82,7 @@ def resolve_account(config: TrackProofConfig, ad_account_id: str = "") -> str:
 
         raise ValueError(
             "ad_account_id is required: pass it (see list_linkedin_ad_accounts) or "
-            + default_setting_hint("linkedin_ads.ad_account_id", "Settings → LinkedIn Ads")
+            + default_setting_hint("linkedin_ads.ad_account_id")
             + "."
         )
     if not account.isdigit():

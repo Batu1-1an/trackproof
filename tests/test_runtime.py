@@ -1,7 +1,7 @@
 """Tests for the runtime context — config resolution, tenant scoping, and
 the multi-tenant safety boundaries built on top of it."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -14,12 +14,10 @@ from trackproof.safety.preview import ChangePlan, InMemoryPlanStore
 @pytest.fixture(autouse=True)
 def _clean_runtime():
     """Reset all process-global runtime state around every test."""
-    runtime.set_deployment_mode("local")
     runtime.set_default_config(None)
     preview.set_plan_store(InMemoryPlanStore())
     audit.set_audit_sink(audit.FileAuditSink())
     yield
-    runtime.set_deployment_mode("local")
     runtime.set_default_config(None)
     preview.set_plan_store(InMemoryPlanStore())
     audit.set_audit_sink(audit.FileAuditSink())
@@ -42,29 +40,12 @@ class TestConfigResolution:
             assert runtime.current_config() is cfg
             loader.assert_called_once()
 
-    def test_server_mode_requires_bound_config(self):
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="use_runtime"):
-            runtime.current_config()
-
-    def test_server_mode_with_bound_config_works(self):
-        runtime.set_deployment_mode("server")
-        bound = TrackProofConfig()
-        with runtime.use_runtime(bound, tenant="acme"):
-            assert runtime.current_config() is bound
-
     def test_use_runtime_resets_on_exit(self):
         bound = TrackProofConfig()
         with runtime.use_runtime(bound, tenant="acme"):
             assert runtime.current_tenant() == "acme"
         assert runtime.current_tenant() == runtime.LOCAL_TENANT
 
-    def test_invalid_deployment_mode_rejected(self):
-        with pytest.raises(ValueError):
-            runtime.set_deployment_mode("cloud")
-
-
-class TestPlanStoreTenantIsolation:
     def test_tenant_cannot_read_other_tenants_plan(self):
         cfg = TrackProofConfig()
         plan = ChangePlan(operation="pause")
@@ -196,36 +177,7 @@ class TestCrossTenantConfirmBlocked:
             assert result["status"] == "DRY_RUN_SUCCESS"
 
 
-class TestServerModeGates:
-    def test_local_credentials_provider_refuses_server_mode(self):
-        from trackproof.auth import get_ads_credentials
-
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="server mode"):
-            get_ads_credentials(TrackProofConfig())
-
-    def test_draft_image_assets_refuses_local_paths_in_server_mode(self):
-        from trackproof.ads.write import draft_image_assets
-
-        runtime.set_deployment_mode("server")
-        result = draft_image_assets(MagicMock(), campaign_id="1", image_paths=["x.png"])
-        assert "local file paths aren't available on a hosted server" in result["error"]
-        assert "pass image_urls" in result["error"]
-
-    def test_local_gtm_credentials_refuse_server_mode(self):
-        from trackproof.auth import get_gtm_credentials
-
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="server mode"):
-            get_gtm_credentials(TrackProofConfig())
-
-    def test_local_gsc_credentials_refuse_server_mode(self):
-        from trackproof.auth import get_gsc_credentials
-
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="server mode"):
-            get_gsc_credentials(TrackProofConfig())
-
+class TestProviderCapabilities:
     def test_provider_without_gsc_support_fails_with_capability_error(self):
         from trackproof import auth
 
@@ -244,13 +196,6 @@ class TestServerModeGates:
         finally:
             auth.set_credentials_provider(original)
 
-    def test_local_merchant_credentials_refuse_server_mode(self):
-        from trackproof.auth import get_merchant_credentials
-
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="server mode"):
-            get_merchant_credentials(TrackProofConfig())
-
     def test_provider_without_merchant_support_fails_with_capability_error(self):
         from trackproof import auth
 
@@ -268,13 +213,6 @@ class TestServerModeGates:
                 auth.get_merchant_credentials(TrackProofConfig())
         finally:
             auth.set_credentials_provider(original)
-
-    def test_local_reddit_credentials_refuse_server_mode(self):
-        from trackproof.auth import get_reddit_credentials
-
-        runtime.set_deployment_mode("server")
-        with pytest.raises(RuntimeError, match="server mode"):
-            get_reddit_credentials(TrackProofConfig())
 
     def test_provider_without_reddit_support_fails_with_capability_error(self):
         from trackproof import auth
@@ -295,9 +233,6 @@ class TestServerModeGates:
             auth.set_credentials_provider(original)
 
     def test_provider_without_gtm_support_fails_with_capability_error(self):
-        """A provider that predates GTM (e.g. a hosted deployment that
-        hasn't rolled it out) must produce a clear capability error, not an
-        AttributeError or a fallback to the wrong credentials."""
         from trackproof import auth
 
         class _AdsGa4OnlyProvider:

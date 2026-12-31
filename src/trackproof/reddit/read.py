@@ -110,7 +110,7 @@ def resolve_account(config: TrackProofConfig, ad_account_id: str = "") -> str:
         raise ValueError(
             "ad_account_id is required: pass it explicitly (see "
             "list_reddit_accounts) or "
-            + default_setting_hint("reddit.ad_account_id", "Settings → Reddit Ads")
+            + default_setting_hint("reddit.ad_account_id")
             + "."
         )
     return account

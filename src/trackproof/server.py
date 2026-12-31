@@ -315,7 +315,7 @@ def _gtm_defaults(account_id: str, container_id: str) -> tuple[str, str]:
         raise ValueError(
             "gtm_account_id and gtm_container_id are required: pass them "
             "explicitly (see list_gtm_accounts / list_gtm_containers) or "
-            + default_setting_hint("gtm.account_id / gtm.container_id", "Settings → Google & accounts")
+            + default_setting_hint("gtm.account_id / gtm.container_id")
             + "."
         )
     return account_id, container_id
@@ -691,18 +691,13 @@ def _reddit_structured_error(exc: Exception) -> dict | None:
     """Reddit-specific translations; keyed on exception type so Reddit's
     ``invalid_grant`` never gets the "Reconnect Google" hint below."""
     from trackproof.reddit.auth import RedditApiError, RedditAuthError
-    from trackproof.runtime import deployment_mode
 
-    hosted = deployment_mode() == "server"
     if isinstance(exc, RedditAuthError):
         if exc.error_code == "invalid_grant":
             return {
                 "error": "Reddit authentication failed — the refresh token was revoked or expired.",
                 "hint": (
-                    "Reconnect Reddit Ads in your TrackProof hosted dashboard "
-                    "(Settings → Reddit Ads), then retry."
-                    if hosted
-                    else "Run `trackproof init` and redo the Reddit Ads step (the old "
+                    "Run `trackproof init` and redo the Reddit Ads step (the old "
                     "token at ~/.trackproof/reddit_token.json was discarded)."
                 ),
                 "auth_error": "REDDIT_INVALID_GRANT",
@@ -711,9 +706,7 @@ def _reddit_structured_error(exc: Exception) -> dict | None:
             return {
                 "error": str(exc),
                 "hint": (
-                    "Connect Reddit Ads in your TrackProof hosted dashboard (Settings → Reddit Ads)."
-                    if hosted
-                    else "Run `trackproof init` and complete the Reddit Ads step, or set "
+                    "Run `trackproof init` and complete the Reddit Ads step, or set "
                     "reddit.client_id / reddit.client_secret / reddit.token_path in the config."
                 ),
                 "auth_error": "REDDIT_NOT_CONNECTED",
@@ -721,20 +714,12 @@ def _reddit_structured_error(exc: Exception) -> dict | None:
         if exc.error_code == "insufficient_scope":
             return {
                 "error": str(exc),
-                "hint": (
-                    "Reconnect Reddit Ads in the dashboard and approve write access."
-                    if hosted
-                    else "Re-run the Reddit step of `trackproof init`; it requests adsread and adsedit."
-                ),
+                "hint": "Re-run the Reddit step of `trackproof init`; it requests adsread and adsedit.",
                 "auth_error": "REDDIT_INSUFFICIENT_SCOPES",
             }
         return {
             "error": str(exc),
-            "hint": (
-                "Reconnect Reddit Ads (Settings → Reddit Ads)."
-                if hosted
-                else "Check reddit.client_id / reddit.client_secret and re-run `trackproof init`."
-            ),
+            "hint": "Check reddit.client_id / reddit.client_secret and re-run `trackproof init`.",
             "auth_error": "REDDIT_AUTH_FAILED",
         }
     if isinstance(exc, RedditApiError):
@@ -774,34 +759,6 @@ def _microsoft_ads_structured_error(exc: Exception) -> dict | None:
     from trackproof.microsoft_ads.auth import MicrosoftAdsApiError, MicrosoftAdsAuthError
 
     if isinstance(exc, MicrosoftAdsAuthError):
-        from trackproof.runtime import deployment_mode
-
-        if deployment_mode() == "server":
-            # Hosted: the connection lives in the deployment's dashboard; there
-            # is no local sign-in command to run.
-            hosted_hints = {
-                "missing_developer_token": "Microsoft Advertising is not enabled on this deployment yet.",
-                "missing_client": "Microsoft Advertising is not enabled on this deployment yet.",
-                "not_an_account_user": (
-                    "Invite a Microsoft account or a work (Entra) user to the ad account in Microsoft "
-                    "Advertising, then reconnect Microsoft in the dashboard as that user. Signing in with "
-                    "Google is not supported yet."
-                ),
-                "google_identity": (
-                    "This account's users sign in with Google, which is not supported yet. Invite a "
-                    "Microsoft account or a work (Entra) user to the ad account, then reconnect Microsoft "
-                    "in the dashboard as that user."
-                ),
-            }
-            return {
-                "error": str(exc),
-                "hint": hosted_hints.get(
-                    exc.error_code,
-                    "Reconnect Microsoft Advertising in the dashboard with the account that has "
-                    "access to the ad accounts, then retry.",
-                ),
-                "auth_error": "MICROSOFT_ADS_" + (exc.error_code or "auth").upper(),
-            }
         hints = {
             "missing_developer_token": (
                 "Request a developer token in Microsoft Advertising (Settings → Developer "
@@ -857,17 +814,7 @@ def _linkedin_ads_structured_error(exc: Exception) -> dict | None:
     from trackproof.linkedin_ads.auth import LinkedInAdsApiError, LinkedInAdsAuthError
 
     if isinstance(exc, LinkedInAdsAuthError):
-        from trackproof.runtime import deployment_mode
-
         code = "LINKEDIN_ADS_" + (exc.error_code or "auth").upper()
-        if deployment_mode() == "server":
-            hint = (
-                "LinkedIn Ads is not enabled on this deployment yet."
-                if exc.error_code == "missing_client"
-                else "Reconnect LinkedIn Ads in the dashboard with the LinkedIn member who has access "
-                "to the ad accounts, then retry."
-            )
-            return {"error": str(exc), "hint": hint, "auth_error": code}
         hints = {
             "missing_client": (
                 "Set linkedin_ads.client_id and client_secret (LinkedIn developer portal → your app → "
@@ -918,20 +865,11 @@ def _linkedin_ads_structured_error(exc: Exception) -> dict | None:
 def _meta_ads_structured_error(exc: Exception) -> dict | None:
     """Meta Ads translations, keyed on exception type."""
     from trackproof.meta_ads.auth import MetaAdsApiError, MetaAdsAuthError
-    from trackproof.runtime import deployment_mode
 
-    hosted = deployment_mode() == "server"
     if isinstance(exc, MetaAdsAuthError):
         code = "META_ADS_" + (exc.error_code or "auth").upper()
         if exc.error_code == "network":
             hint = "Meta could not be reached; try again in a moment."
-        elif hosted:
-            hint = (
-                "Meta Ads is not enabled on this deployment yet."
-                if exc.error_code in ("missing_client", "wrong_app_secret")
-                else "Reconnect Meta Ads in the dashboard (Settings → Meta Ads) with the Meta user who has access "
-                "to the ad accounts, then retry."
-            )
         elif exc.error_code == "wrong_app_secret":
             hint = (
                 "Set meta_ads.app_id and app_secret to the Meta app the token was created with, or leave both "
@@ -1033,15 +971,10 @@ def _structured_error_unscrubbed(fn_name: str, exc: Exception) -> dict:
         }
 
     if "invalid_grant" in err_lower or "revoked" in err_lower:
-        from trackproof.runtime import deployment_mode
-
         return {
             "error": "Authentication failed — OAuth token expired or revoked.",
             "hint": (
-                "Reconnect Google in your TrackProof hosted dashboard "
-                "(Settings → Google), then retry."
-                if deployment_mode() == "server"
-                else "Delete ~/.trackproof/token.json and re-run any tool to "
+                "Delete ~/.trackproof/token.json and re-run any tool to "
                 "trigger re-authorization. If this keeps happening, "
                 "publish the GCP consent screen to 'In production'."
             ),
@@ -1049,20 +982,13 @@ def _structured_error_unscrubbed(fn_name: str, exc: Exception) -> dict:
         }
 
     if "deleted_client" in err_lower or "invalid_client" in err_lower:
-        from trackproof.runtime import deployment_mode
-
         return {
             "error": (
                 "Authentication failed — the OAuth client behind your stored "
                 "credentials no longer exists or is invalid."
             ),
-            # On a hosted server the user never sees an OAuth client: the
-            # fix is reconnecting, and pointing at a product would be an ad.
             "hint": (
-                "Reconnect Google in your TrackProof hosted dashboard "
-                "(Settings → Google), then retry."
-                if deployment_mode() == "server"
-                else "If you set up TrackProof before v0.10 with its bundled "
+                "If you set up TrackProof before v0.10 with its bundled "
                 "credentials: that shared Google Cloud project has been "
                 "retired. Run `trackproof init` and supply your own OAuth "
                 "credentials. If you already use your own project, verify "
@@ -1076,20 +1002,13 @@ def _structured_error_unscrubbed(fn_name: str, exc: Exception) -> dict:
         or "insufficient_scope" in err_lower
         or "act_insufficient_permission" in err_lower
     ):
-        from trackproof.runtime import deployment_mode as _deployment_mode
-
         return {
             "error": (
                 "Authorization failed — the stored OAuth token lacks a "
                 "required scope."
             ),
             "hint": (
-                "Your Google connection predates a newer permission (e.g. "
-                "Tag Manager or Search Console). Reconnect Google in your "
-                "TrackProof hosted dashboard (Settings → Google) and leave all "
-                "permission boxes ticked."
-                if _deployment_mode() == "server"
-                else "This token was granted before a newer API scope was "
+                "This token was granted before a newer API scope was "
                 "added (e.g. Tag Manager or Search Console). Delete "
                 "~/.trackproof/token.json and re-run any tool to re-consent "
                 "with the full scope set. Also ensure the corresponding "
@@ -1290,8 +1209,6 @@ def health_check() -> dict:
 
     ms_cfg = current_config().microsoft_ads
     if _microsoft_ads_configured():
-        from trackproof.runtime import deployment_mode
-
         try:
             from trackproof.microsoft_ads.read import account_meta as ms_account_meta
 
@@ -1307,9 +1224,7 @@ def health_check() -> dict:
                 ms_request(current_config(), "customer", "User/Query", {"UserId": None})
                 status["microsoft_ads"] = "ok"
                 status["microsoft_ads_note"] = (
-                    "Signed in; pick the ad account in the dashboard (see list_microsoft_ads_accounts)."
-                    if deployment_mode() == "server"
-                    else "Signed in; set microsoft_ads.ad_account_id (see list_microsoft_ads_accounts)."
+                    "Signed in; set microsoft_ads.ad_account_id (see list_microsoft_ads_accounts)."
                 )
         except Exception as e:
             parsed = _structured_error("health_check", e)
@@ -1320,15 +1235,12 @@ def health_check() -> dict:
             if "auth_error" in parsed:
                 status["microsoft_ads_auth_error"] = parsed["auth_error"]
     elif "list_microsoft_ads_accounts" in _offered_tool_names():
-        # Only where its tools are offered: a hosted runtime that does not
-        # offer Microsoft Advertising shouldn't send the user to set it up,
-        # and a local server that hid it says so under hidden_toolsets.
+        # Only where its tools are offered; a server that hid it says so
+        # under hidden_toolsets.
         status["microsoft_ads"] = "not_configured"
 
     li_cfg = current_config().linkedin_ads
     if _linkedin_ads_configured():
-        from trackproof.runtime import deployment_mode
-
         try:
             if li_cfg.ad_account_id:
                 from trackproof.linkedin_ads.read import account_meta as li_account_meta
@@ -1344,9 +1256,7 @@ def health_check() -> dict:
                 li_get(current_config(), "adAccountUsers", {"q": "authenticatedUser", "count": 1})
                 status["linkedin_ads"] = "ok"
                 status["linkedin_ads_note"] = (
-                    "Signed in; pick the ad account in the dashboard (see list_linkedin_ad_accounts)."
-                    if deployment_mode() == "server"
-                    else "Signed in; set linkedin_ads.ad_account_id (see list_linkedin_ad_accounts)."
+                    "Signed in; set linkedin_ads.ad_account_id (see list_linkedin_ad_accounts)."
                 )
         except Exception as e:
             parsed = _structured_error("health_check", e)
@@ -1360,8 +1270,6 @@ def health_check() -> dict:
         status["linkedin_ads"] = "not_configured"
 
     if _meta_ads_configured():
-        from trackproof.runtime import deployment_mode
-
         try:
             from trackproof.meta_ads.read import health as meta_health
 
@@ -1369,9 +1277,7 @@ def health_check() -> dict:
             status.update(meta_health(current_config()))
             if not status.get("meta_ads_account"):
                 status["meta_ads_note"] = (
-                    "Connected; pick the ad account in the dashboard (see list_meta_ad_accounts)."
-                    if deployment_mode() == "server"
-                    else "Token works; set meta_ads.ad_account_id (see list_meta_ad_accounts)."
+                    "Token works; set meta_ads.ad_account_id (see list_meta_ad_accounts)."
                 )
         except Exception as e:
             parsed = _structured_error("health_check", e)
@@ -3602,7 +3508,7 @@ def list_gtm_containers(gtm_account_id: str = "") -> dict:
 
         raise ValueError(
             "gtm_account_id is required: call list_gtm_accounts first or "
-            + default_setting_hint("gtm.account_id", "Settings → Google & accounts")
+            + default_setting_hint("gtm.account_id")
             + "."
         )
     return _impl(current_config(), account_id=gtm_account_id)
@@ -8226,7 +8132,7 @@ def draft_library_image_assets(
     Google validate the upload and returns placeholder ids only.
 
     Args:
-        image_paths: Local PNG/JPEG/GIF files (not on a hosted server).
+        image_paths: Local PNG/JPEG/GIF files on this machine.
         image_urls: Public http(s) image links.
         upload_ids: Upload ids (up_...) from upload_images / list_uploads.
         customer_id: Google Ads customer ID (digits, dashes optional).
@@ -8269,8 +8175,7 @@ def draft_image_assets(
         campaign_id: Numeric ID of the campaign to attach the images to. Leave
             empty with scope="account".
         image_paths: Local PNG/JPEG/GIF file paths on the machine running
-            TrackProof. Not available on a hosted server, where image_urls
-            applies instead.
+            TrackProof.
         image_urls: Public http(s) URLs of PNG/JPEG/GIF images. Links to
             private, local or internal addresses are refused.
         customer_id: Google Ads customer ID (digits, dashes optional). Defaults to
@@ -8464,18 +8369,17 @@ def confirm_and_apply(
     dry_run=false applies the change to the ad account (Google Ads or Reddit
     Ads — the plan knows which platform it targets).
 
-    Forced dry runs: when real changes are switched off (live changes off
-    for the workspace in TrackProof hosted, or safety.require_dry_run in a
-    self-hosted config), dry_run=false is IGNORED and the result is still
-    DRY_RUN_SUCCESS, with 'dry_run_forced_by' and 'remediation' fields.
-    'remediation' says how the user switches that setting; until it is
-    changed, repeated calls with dry_run=false change nothing.
+    Forced dry runs: when real changes are switched off
+    (safety.require_dry_run in the config), dry_run=false is IGNORED and the
+    result is still DRY_RUN_SUCCESS, with 'dry_run_forced_by' and
+    'remediation' fields. 'remediation' says how the user switches that
+    setting; until it is changed, repeated calls with dry_run=false change
+    nothing.
 
-    Two-phase apply: if 'safety.two_phase_apply: true' is set (always on
-    for TrackProof hosted tenants), dry_run=false is REFUSED with status
-    DRY_RUN_REQUIRED until this plan_id has completed one dry_run=true
-    pass. The sequence is: dry run, review of its result, then the real
-    apply.
+    Two-phase apply: if 'safety.two_phase_apply: true' is set, dry_run=false
+    is REFUSED with status DRY_RUN_REQUIRED until this plan_id has completed
+    one dry_run=true pass. The sequence is: dry run, review of its result,
+    then the real apply.
 
     Google Ads plans: the dry run sends the exact mutates to Google with
     validate_only=True, so Google checks the change and executes nothing
@@ -8716,7 +8620,7 @@ def load_card_picture(plan_id: str, code: str, picture: int = 0, offset: int = 0
 # Image uploads
 # ---------------------------------------------------------------------------
 # Images without a public URL reach TrackProof through the upload card (apps with
-# MCP Apps) or an upload link (hosted, every other app). Tools then take the
+# MCP Apps) or an upload link (every other app). Tools then take the
 # upload id: draft_image_assets(upload_ids=...), draft_microsoft_image_extension(upload_ids=...),
 # upload:<id> for Reddit.
 
@@ -8735,7 +8639,7 @@ def upload_images() -> dict:
     or an image attached in the chat. An attached image cannot reach a tool,
     so the user drops the same file on the card. Apps that show TrackProof's
     cards display an upload card where the user drops the files; the card
-    then posts the upload ids into the chat. On TrackProof hosted in other apps the result
+    then posts the upload ids into the chat. In other apps the result
     carries an upload link for the user (or a coding agent, with curl).
     Uploads expire after a day. The ids go into upload_ids of
     draft_image_assets, or as "upload:<id>" into the image fields of
@@ -10093,15 +9997,7 @@ def draft_reddit_ad(
 
 
 def _linkedin_ads_configured() -> bool:
-    """Set up here: hosted, the provider must support LinkedIn and the runtime
-    must offer its tools to this caller; self-hosted, the config names an app."""
-    from trackproof.auth import get_credentials_provider
-    from trackproof.runtime import deployment_mode
-
-    if deployment_mode() == "server":
-        return hasattr(get_credentials_provider(), "linkedin_ads_credentials") and (
-            "list_linkedin_ad_accounts" in _offered_tool_names()
-        )
+    """Set up here: the config names an app."""
     return bool(current_config().linkedin_ads.client_id)
 
 
@@ -10797,15 +10693,7 @@ def _meta_ads_set_up(config) -> bool:
 
 
 def _meta_ads_configured() -> bool:
-    """Set up here: hosted, the provider must support Meta and the runtime
-    must offer its tools to this caller; self-hosted, see _meta_ads_set_up."""
-    from trackproof.auth import get_credentials_provider
-    from trackproof.runtime import deployment_mode
-
-    if deployment_mode() == "server":
-        return hasattr(get_credentials_provider(), "meta_ads_credentials") and (
-            "list_meta_ad_accounts" in _offered_tool_names()
-        )
+    """Set up here; see _meta_ads_set_up."""
     return _meta_ads_set_up(current_config())
 
 
@@ -11134,17 +11022,7 @@ def get_meta_recommendations(ad_account_id: str = "") -> dict:
 
 
 def _microsoft_ads_configured() -> bool:
-    """Set up here: hosted, the credentials provider must support Microsoft
-    and the runtime must offer its tools to this caller (a hosted runtime
-    may offer them only to workspaces that connected Microsoft);
-    self-hosted, the config names a developer token or an app."""
-    from trackproof.auth import get_credentials_provider
-    from trackproof.runtime import deployment_mode
-
-    if deployment_mode() == "server":
-        return hasattr(get_credentials_provider(), "microsoft_ads_credentials") and (
-            "list_microsoft_ads_accounts" in _offered_tool_names()
-        )
+    """Set up here: the config names a developer token or an app."""
     cfg = current_config().microsoft_ads
     return bool(cfg.developer_token or cfg.client_id)
 
@@ -12281,8 +12159,7 @@ def draft_microsoft_image_extension(
         campaign_id: Campaign id (or ad_group_id, or scope="account").
         ad_group_id: Ad group id (from get_microsoft_ad_groups).
         scope: "account" links them to the whole account.
-        image_paths: Local image files on the machine running TrackProof (not on
-            a hosted server).
+        image_paths: Local image files on the machine running TrackProof.
         image_urls: Public http(s) image URLs; private or internal addresses
             are refused.
         upload_ids: Ids of uploaded images (up_..., from upload_images or
@@ -12921,8 +12798,8 @@ def draft_upload_call_conversions(
     `Ad User Data` and `Ad Personalization` columns carry consent per row.
 
     The CSV comes from csv_path (a file on the machine running TrackProof) or
-    from upload_id (a file uploaded with upload_conversion_csv, the only way
-    on TrackProof hosted). An uploaded file is deleted once the draft has read it.
+    from upload_id (a file uploaded with upload_conversion_csv). An uploaded
+    file is deleted once the draft has read it.
 
     PII: the caller phone number is required RAW by Google (it cannot be
     hashed), so it lives in the plan's apply-only payload — the preview shows
@@ -12945,8 +12822,7 @@ def draft_upload_call_conversions(
 
     Args:
         csv_path: Path of the CSV file holding the upload rows, read on the
-            machine that runs TrackProof. Refused on the hosted server; use
-            upload_id there.
+            machine that runs TrackProof.
         upload_id: Id of a CSV uploaded with upload_conversion_csv (up_...),
             instead of csv_path.
         default_region: ISO 3166-1 alpha-2 country assumed for phone numbers
@@ -13006,8 +12882,8 @@ def draft_upload_enhanced_conversions_for_leads(
     IDs are two real orders and are not reported.
 
     The CSV comes from csv_path (a file on the machine running TrackProof) or
-    from upload_id (a file uploaded with upload_conversion_csv, the only way
-    on TrackProof hosted). An uploaded file is deleted once the draft has read it.
+    from upload_id (a file uploaded with upload_conversion_csv). An uploaded
+    file is deleted once the draft has read it.
 
     Returns a preview with a plan_id, the row counts, the consent the rows
     actually carry (`consent_summary`) and the skipped rows; nothing is
@@ -13015,8 +12891,7 @@ def draft_upload_enhanced_conversions_for_leads(
 
     Args:
         csv_path: Path of the CSV file holding the upload rows, read on the
-            machine that runs TrackProof. Refused on the hosted server; use
-            upload_id there.
+            machine that runs TrackProof.
         upload_id: Id of a CSV uploaded with upload_conversion_csv (up_...),
             instead of csv_path.
         default_region: ISO 3166-1 alpha-2 country assumed for phone numbers

@@ -207,7 +207,7 @@ def resolve_account(config: TrackProofConfig, ad_account_id: str = "") -> str:
 
         raise ValueError(
             "ad_account_id is required: pass it (see list_microsoft_ads_accounts) or "
-            + default_setting_hint("microsoft_ads.ad_account_id", "Settings → Microsoft Ads")
+            + default_setting_hint("microsoft_ads.ad_account_id")
             + "."
         )
     return account
@@ -216,14 +216,10 @@ def resolve_account(config: TrackProofConfig, ad_account_id: str = "") -> str:
 def account_meta(config: TrackProofConfig, ad_account_id: str = "", *, fresh: bool = False) -> dict:
     """Name, number, currency, time zone, status and manager of an ad account.
 
-    Cached per process for the currency and time zone the reports need; a
-    hosted server never caches, so one tenant cannot read another's entry.
+    Cached per process for the currency and time zone the reports need.
     """
-    from trackproof.runtime import deployment_mode
-
     account = resolve_account(config, ad_account_id)
-    cacheable = deployment_mode() != "server"
-    if cacheable and not fresh and account in _account_cache:
+    if not fresh and account in _account_cache:
         return _account_cache[account]
     data = customer_request(config, "Account/Query", {"AccountId": account}, account_id=account)
     acct = data.get("Account") or {}
@@ -237,7 +233,7 @@ def account_meta(config: TrackProofConfig, ad_account_id: str = "", *, fresh: bo
         "pause_reason": acct.get("PauseReason"),
         "customer_id": str(acct.get("ParentCustomerId") or config.microsoft_ads.customer_id or ""),
     }
-    if cacheable:
+    if not fresh:
         _account_cache[account] = meta
     return meta
 

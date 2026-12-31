@@ -162,9 +162,8 @@ def chat_apply_refusal(plan_id: str) -> dict | None:
             "user's click on the TrackProof approval card shown with the preview "
             "(Test run, then Apply). Ask the user to approve it there; do not "
             "retry confirm_and_apply with dry_run=false. If the card is not "
-            "visible in their app, the workspace owner can allow approval in "
-            "chat (TrackProof hosted: Settings → Safety; self-hosted: "
-            "safety.allow_chat_approval in the config)."
+            "visible in their app, approval in chat can be allowed with "
+            "safety.allow_chat_approval: true in the config."
         ),
     }
 
@@ -734,10 +733,9 @@ def _dialog_unanswered(plan: ChangePlan) -> dict:
             "but the app never returned an answer, so nothing was changed and the "
             "plan stays pending. Ask the user whether a confirmation dialog appeared. "
             "If it did, call confirm_and_apply again and have them answer it. If their "
-            "app cannot show dialogs (for example a headless agent or a script), the "
-            "workspace owner can allow approval in chat (TrackProof hosted: Settings -> "
-            "Safety -> 'Also allow approval in chat'; self-hosted: "
-            "safety.allow_chat_approval: true), or the change can be applied from an "
+            "app cannot show dialogs (for example a headless agent or a script), "
+            "approval in chat can be allowed with safety.allow_chat_approval: true, "
+            "or the change can be applied from an "
             "app that shows TrackProof's approval card, such as Claude or ChatGPT. Calling "
             "confirm_and_apply again sends the dialog once more."
         ),
@@ -798,10 +796,7 @@ def dialog_expected(plan_id: str) -> bool:
             return True
     except Exception:
         return False
-    from trackproof.runtime import deployment_mode
-
-    # Older protocols get the dialog only self-hosted (see confirm_in_dialog).
-    return deployment_mode() != "server"
+    return True
 
 
 DIALOG_NOTE = (
@@ -893,12 +888,6 @@ async def confirm_in_dialog(context: Any, plan_id: str) -> Any | None:
         action = getattr(answer, "action", None)
         content = getattr(answer, "content", None)
     else:
-        from trackproof.runtime import deployment_mode
-
-        if deployment_mode() == "server":
-            # A stateless hosted server cannot push a request to the app on
-            # the older protocol; that app keeps the chat flow.
-            return None
         answer = await context.elicit(message, response_type)
         action = getattr(answer, "action", None)
         content = getattr(answer, "data", None)

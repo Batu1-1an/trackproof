@@ -157,35 +157,6 @@ async def test_server_announces_its_icons_and_website():
     assert not info.icons
 
 
-def test_hosted_provider_without_an_integration_reports_not_configured(monkeypatch, stub_other_services):
-    """Hosted, a provider that does not support an ad platform means the
-    platform is not offered, even when shared config names its app."""
-    import trackproof.ga4.reports as reports
-    from trackproof import auth
-    from trackproof.config import MicrosoftAdsConfig
-
-    class OlderProvider:
-        pass
-
-    def no_local_files(*_a, **_k):
-        raise AssertionError("hosted mode must not read local credential files")
-
-    monkeypatch.setattr("trackproof.runtime.deployment_mode", lambda: "server")
-    monkeypatch.setattr("trackproof.microsoft_ads.auth.local_credentials", no_local_files)
-    monkeypatch.setattr(reports, "get_account_summaries", lambda _c: _summaries())
-    monkeypatch.setattr(reports, "probe_data_api", lambda _c, _p: None)
-    previous = auth.get_credentials_provider()
-    auth.set_credentials_provider(OlderProvider())
-    runtime.set_default_config(TrackProofConfig(
-        microsoft_ads=MicrosoftAdsConfig(developer_token="dev-token", client_id="app-id"),
-    ))
-    try:
-        status = server.health_check()
-    finally:
-        auth.set_credentials_provider(previous)
-    assert status["microsoft_ads"] == "not_configured"
-
-
 def test_a_host_that_does_not_offer_microsoft_does_not_report_it(monkeypatch, stub_other_services):
     """A hosted runtime hiding the Microsoft tools must not send its users
     to set it up; where the tools are offered, not_configured stays."""
@@ -200,31 +171,6 @@ def test_a_host_that_does_not_offer_microsoft_does_not_report_it(monkeypatch, st
 
     status = _health(monkeypatch, config=TrackProofConfig(), summaries=_summaries(), probe=lambda _c, _p: None)
     assert status["microsoft_ads"] == "not_configured"
-
-
-def test_a_hosted_workspace_without_microsoft_is_not_probed(monkeypatch):
-    """Hosted runtimes may offer Microsoft only to workspaces that connected
-    it. The others must not get a Microsoft error in their health check."""
-    import trackproof.ga4.reports as reports
-    from trackproof import auth
-
-    class MicrosoftProvider:
-        def microsoft_ads_credentials(self, config):
-            raise AssertionError("a workspace without Microsoft must not be probed")
-
-    monkeypatch.setattr("trackproof.runtime.deployment_mode", lambda: "server")
-    monkeypatch.setattr(reports, "get_account_summaries", lambda _c: _summaries())
-    monkeypatch.setattr(reports, "probe_data_api", lambda _c, _p: None)
-    previous = auth.get_credentials_provider()
-    auth.set_credentials_provider(MicrosoftProvider())
-    runtime.set_default_config(TrackProofConfig())
-    runtime.set_tool_visibility(lambda tools: {n: t for n, t in tools.items() if "microsoft_ads" not in t})
-    try:
-        status = server.health_check()
-    finally:
-        runtime.set_tool_visibility(None)
-        auth.set_credentials_provider(previous)
-    assert "microsoft_ads" not in status
 
 
 def test_health_check_reports_overall_status_and_extra_surfaces(monkeypatch, stub_other_services):

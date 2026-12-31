@@ -395,7 +395,7 @@ def upload_instructions(shows_cards: bool, kind: str = "image") -> dict:
             "has read it, and after two hours at the latest."
         )
         local = (
-            "This app shows no upload card. Self-hosted, pass the file directly: the "
+            "This app shows no upload card. Pass the file directly: the "
             "conversion upload drafts take csv_path, a file on this machine."
         )
     else:
@@ -405,7 +405,7 @@ def upload_instructions(shows_cards: bool, kind: str = "image") -> dict:
             "the image fields of draft_reddit_ad."
         )
         local = (
-            "This app shows no upload card. Self-hosted, pass the files directly: "
+            "This app shows no upload card. Pass the files directly: "
             "draft_image_assets(image_paths=[...]) takes local files; Reddit ads need a "
             "public image URL."
         )

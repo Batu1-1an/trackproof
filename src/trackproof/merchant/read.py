@@ -445,7 +445,7 @@ def _account_or_error(config: TrackProofConfig, account_id: str) -> tuple[str, d
             "error": "account_id is required: no Merchant Center account was passed and no default is configured.",
             "hint": (
                 "Call list_merchant_accounts to find the numeric Merchant Center ID and pass it as account_id, or "
-                + default_setting_hint("merchant.account_id", "Settings → Google & accounts")
+                + default_setting_hint("merchant.account_id")
                 + "."
             ),
         }

@@ -107,23 +107,19 @@ def test_a_failed_lookup_is_not_remembered(mock_eq: MagicMock) -> None:
 
 @patch("trackproof.ads.gaql.execute_query")
 def test_currency_is_cached_per_tenant(mock_eq: MagicMock) -> None:
-    """On a hosted server one tenant's lookup of an account id, failed or
-    not, must not decide what another tenant sees for that id."""
+    """One tenant's lookup of an account id, failed or not, must not decide
+    what another tenant sees for that id."""
     from trackproof import runtime
 
     config = _make_config()
-    runtime.set_deployment_mode("server")
-    try:
-        mock_eq.return_value = [{"customer.currency_code": "PLN"}]
-        with runtime.use_runtime(config, tenant="1"):
-            assert get_currency_code(config, "123-456-7890") == "PLN"
-        mock_eq.return_value = [{"customer.currency_code": "USD"}]
-        with runtime.use_runtime(config, tenant="2"):
-            assert get_currency_code(config, "123-456-7890") == "USD"
-        with runtime.use_runtime(config, tenant="1"):
-            assert get_currency_code(config, "123-456-7890") == "PLN"
-    finally:
-        runtime.set_deployment_mode("local")
+    mock_eq.return_value = [{"customer.currency_code": "PLN"}]
+    with runtime.use_runtime(config, tenant="1"):
+        assert get_currency_code(config, "123-456-7890") == "PLN"
+    mock_eq.return_value = [{"customer.currency_code": "USD"}]
+    with runtime.use_runtime(config, tenant="2"):
+        assert get_currency_code(config, "123-456-7890") == "USD"
+    with runtime.use_runtime(config, tenant="1"):
+        assert get_currency_code(config, "123-456-7890") == "PLN"
     assert mock_eq.call_count == 2
 
 

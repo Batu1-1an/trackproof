@@ -1697,7 +1697,7 @@ class TestImageExtensions:
         bad = manage.remove_microsoft_entity(config, entity_type="extension_association", entity_id="7003~11~Keyword")
         assert "Account|Campaign|AdGroup" in _text(bad)
 
-    def test_server_tool_and_hosted_paths(self, api, config, tmp_path, monkeypatch):
+    def test_server_tool_accepts_local_image_paths(self, api, config, tmp_path):
         from trackproof import runtime, server
 
         runtime.set_default_config(config)
@@ -1705,9 +1705,6 @@ class TestImageExtensions:
             preview = server.draft_microsoft_image_extension(
                 ad_group_id="11", alt_text="Van", image_paths=[_file(tmp_path, "van.png", _png(1200, 628))])
             assert preview["status"] == "PENDING_CONFIRMATION" and preview["platform"] == "microsoft"
-            monkeypatch.setattr("trackproof.runtime.deployment_mode", lambda: "server")
-            hosted = server.draft_microsoft_image_extension(ad_group_id="11", alt_text="Van", image_paths=["/etc/hosts"])
-            assert "hosted server" in hosted["error"]
         finally:
             runtime.set_default_config(None)
 

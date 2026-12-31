@@ -17,7 +17,6 @@ import struct
 
 import pytest
 
-from trackproof import runtime
 from trackproof.ads import image_fetch, write
 from trackproof.ads.image_fetch import MAX_IMAGE_BYTES, ImageFetchError, fetch_image_bytes
 from trackproof.config import TrackProofConfig, AdsConfig, SafetyConfig
@@ -163,10 +162,8 @@ def net(monkeypatch) -> FakeNet:
 
 @pytest.fixture(autouse=True)
 def _clean_state():
-    runtime.set_deployment_mode("local")
     preview_store.set_plan_store(preview_store.InMemoryPlanStore())
     yield
-    runtime.set_deployment_mode("local")
     preview_store.set_plan_store(preview_store.InMemoryPlanStore())
 
 
@@ -498,37 +495,6 @@ class TestDraftFromUrls:
         assert [("path" in i, "url" in i) for i in images] == [(True, False), (False, True)]
         assert result["changes"]["summary"][0].startswith(f"{local} — PNG 1x1, ")
 
-    def test_server_mode_refuses_paths_but_accepts_urls(self, net, config, tmp_path):
-        runtime.set_deployment_mode("server")
-        local = tmp_path / "logo.png"
-        local.write_bytes(PNG_1X1)
-        _serve_image(net, "img.example.com", PNG_1X1)
-
-        refused = write.draft_image_assets(
-            config,
-            customer_id="123-456-7890",
-            campaign_id="1001",
-            image_paths=[str(local)],
-            image_urls=["http://img.example.com/a.png"],
-        )
-        assert "local file paths aren't available on a hosted server" in refused["error"]
-        assert "pass image_urls" in refused["error"]
-
-        accepted = write.draft_image_assets(
-            config,
-            customer_id="123-456-7890",
-            campaign_id="1001",
-            image_urls=["http://img.example.com/a.png"],
-        )
-        assert accepted["status"] == "PENDING_CONFIRMATION", accepted
-        assert accepted["changes"]["images"][0]["url"] == "http://img.example.com/a.png"
-
-
-# ---------------------------------------------------------------------------
-# Apply: re-fetch, verify the approved digest, upload those bytes
-# ---------------------------------------------------------------------------
-
-
 def _real_client():
     google_ads_service = _FakeGoogleAdsService(
         [
@@ -649,24 +615,6 @@ async def test_tool_schema_describes_both_image_sources():
         assert properties[param].get("description"), param
     assert "campaign_id" not in tool.parameters.get("required", [])  # scope="account" takes none
     assert "image_paths" not in tool.parameters.get("required", [])
-
-
-def test_apply_never_reads_local_paths_in_server_mode(tmp_path):
-    local = tmp_path / "secret.png"
-    local.write_bytes(PNG_1X1)
-    runtime.set_deployment_mode("server")
-    client, google_ads_service = _real_client()
-
-    with pytest.raises(ValueError, match="local file paths aren't available"):
-        write._apply_create_image_assets(
-            client,
-            "1234567890",
-            {
-                "campaign_id": "1001",
-                "images": [{"path": str(local), "mime_type": "image/png", "width": 1, "height": 1}],
-            },
-        )
-    assert google_ads_service.operations is None
 
 
 class TestNat64Addresses:

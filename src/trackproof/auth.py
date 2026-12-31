@@ -110,55 +110,32 @@ class CredentialsProvider(Protocol):
 
 
 class LocalFileCredentialsProvider:
-    """OSS default: local credential files + interactive OAuth.
-
-    Refuses to run in server mode — falling back to the operator's own
-    ``~/.trackproof`` tokens in a multi-tenant process would silently serve
-    one tenant's request with another identity's credentials.
-    """
-
-    def _guard_local_only(self) -> None:
-        from trackproof.runtime import deployment_mode
-
-        if deployment_mode() == "server":
-            raise RuntimeError(
-                "LocalFileCredentialsProvider cannot be used in server mode. "
-                "The hosted deployment must install its own provider via "
-                "trackproof.auth.set_credentials_provider() at startup."
-            )
+    """Default: local credential files + interactive OAuth."""
 
     def ga4_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _GA4_SCOPES)
 
     def ads_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _ADS_SCOPES)
 
     def gtm_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _GTM_SCOPES)
 
     def gtm_write_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _GTM_SCOPES + _GTM_WRITE_SCOPES)
 
     def gsc_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _GSC_SCOPES)
 
     def gsc_write_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _GSC_SCOPES + _GSC_WRITE_SCOPES)
 
     def merchant_credentials(self, config: TrackProofConfig) -> Credentials:
-        self._guard_local_only()
         return _local_credentials(config, _MERCHANT_SCOPES)
 
     def reddit_credentials(self, config: TrackProofConfig) -> RedditCredentials:
         # Reddit is a separate OAuth provider: its own app, its own token
         # file (reddit.token_path), nothing shared with the Google token.
-        self._guard_local_only()
         from trackproof.reddit.auth import local_credentials
 
         return local_credentials(config)
@@ -166,7 +143,6 @@ class LocalFileCredentialsProvider:
     def microsoft_ads_credentials(self, config: TrackProofConfig) -> MicrosoftCredentials:
         # Microsoft identity platform: own Entra app, own token file
         # (microsoft_ads.token_path), written by `trackproof microsoft-login`.
-        self._guard_local_only()
         from trackproof.microsoft_ads.auth import local_credentials
 
         return local_credentials(config)
@@ -174,7 +150,6 @@ class LocalFileCredentialsProvider:
     def linkedin_ads_credentials(self, config: TrackProofConfig) -> LinkedInCredentials:
         # LinkedIn member OAuth: own developer app, own token file
         # (linkedin_ads.token_path), written by `trackproof linkedin-login`.
-        self._guard_local_only()
         from trackproof.linkedin_ads.auth import local_credentials
 
         return local_credentials(config)
@@ -182,7 +157,6 @@ class LocalFileCredentialsProvider:
     def meta_ads_credentials(self, config: TrackProofConfig) -> MetaCredentials:
         # A Meta access token the user created, in its own file
         # (meta_ads.token_path), written by `trackproof meta-login`.
-        self._guard_local_only()
         from trackproof.meta_ads.auth import local_credentials
 
         return local_credentials(config)
@@ -192,7 +166,7 @@ _active_provider: CredentialsProvider = LocalFileCredentialsProvider()
 
 
 def set_credentials_provider(provider: CredentialsProvider) -> None:
-    """Swap the credentials provider (hosted deployments call this once)."""
+    """Swap the credentials provider (tests and embedders call this once)."""
     global _active_provider
     _active_provider = provider
 

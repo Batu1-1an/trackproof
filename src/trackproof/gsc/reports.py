@@ -106,7 +106,7 @@ def run_gsc_report(
         return {
             "error": "site_url is required. Pass it as an argument (see "
                      "list_gsc_sites) or "
-                     + default_setting_hint("gsc.site_url", "Settings → Google & accounts")
+                     + default_setting_hint("gsc.site_url")
                      + "."
         }
 

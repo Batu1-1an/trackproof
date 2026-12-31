@@ -54,13 +54,6 @@ _SITEMAP_WRITERS = frozenset({"siteOwner", "siteFullUser"})
 def _require_writes(config: TrackProofConfig) -> None:
     if config.gsc.write_enabled:
         return
-    from trackproof.runtime import deployment_mode
-
-    if deployment_mode() == "server":
-        raise RuntimeError(
-            "Search Console writes are not offered on this deployment. Submit "
-            "or remove sitemaps in Search Console itself (Indexing → Sitemaps)."
-        )
     raise RuntimeError(
         "Search Console writes are disabled. Set 'write_enabled: true' under "
         "'gsc:' in the TrackProof config and restart the MCP server; the next call "

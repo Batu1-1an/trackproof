@@ -2170,33 +2170,12 @@ class TestUploadToolRegistration:
 
 class TestCsvInputHardening:
 
-    """The upload CSV is a local file; on a hosted runtime it must not be read."""
+    """The upload CSV is a local file; errors must never echo its content."""
 
     def _write(self, tmp_path, body: str, name: str = "upload.csv"):
         path = tmp_path / name
         path.write_text(body, encoding="utf-8")
         return str(path)
-
-    def test_server_mode_refuses_before_touching_the_filesystem(
-        self, config, tmp_path, monkeypatch
-    ):
-        from trackproof.runtime import set_deployment_mode
-
-        monkeypatch.setattr(
-            conversion_actions, "_read_upload_csv", lambda _p: (_ for _ in ()).throw(
-                AssertionError("no filesystem access in server mode")
-            )
-        )
-        set_deployment_mode("server")
-        try:
-            result = conversion_actions.draft_upload_call_conversions(
-                config, customer_id="1234567890",
-                csv_path=str(tmp_path / "missing.csv"),
-            )
-        finally:
-            set_deployment_mode("local")
-
-        assert "upload_conversion_csv" in result["error"]
 
     def test_errors_never_echo_the_file_content(self, tmp_path):
         # A header the caller sent must not come back in the error text: on a
@@ -4846,19 +4825,14 @@ class TestUploadedCsv:
         return store.put("", name, (text or _CALL_HEADER + self.ROW).encode(), kind="csv")
 
     def test_server_mode_drafts_from_an_upload_and_deletes_it(self, config, store, tmp_path):
-        from trackproof.runtime import set_deployment_mode
 
         upload = self._upload(store)
         # Encrypted at rest: the phone number is not in the stored file.
         raw = next((tmp_path / "uploads").rglob(f"{upload.upload_id}.bin")).read_bytes()
         assert b"+14155550142" not in raw
-        set_deployment_mode("server")
-        try:
-            result = conversion_actions.draft_upload_call_conversions(
-                config, customer_id="1234567890", upload_id=upload.upload_id,
-            )
-        finally:
-            set_deployment_mode("local")
+        result = conversion_actions.draft_upload_call_conversions(
+            config, customer_id="1234567890", upload_id=upload.upload_id,
+        )
         assert result["status"] == "PENDING_CONFIRMATION"
         assert result["changes"]["row_count"] == 1
         assert "read and deleted" in result["source_upload"]

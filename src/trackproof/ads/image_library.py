@@ -62,19 +62,10 @@ def draft_library_image_assets(
     sizes are warned about, not refused.
     """
     from trackproof.ads.write import _describe_image, _validate_image_assets
-    from trackproof.runtime import deployment_mode
     from trackproof.safety.guards import SafetyViolation, check_blocked_operation
     from trackproof.safety.preview import ChangePlan, store_plan
 
     image_paths = list(image_paths or [])
-    if image_paths and deployment_mode() == "server":
-        return {
-            "error": (
-                "image_paths can't be used here: local file paths aren't "
-                "available on a hosted server; pass image_urls (public "
-                "https/http links to PNG, JPEG or GIF images) instead."
-            )
-        }
 
     try:
         check_blocked_operation("create_library_image_assets", config.safety)

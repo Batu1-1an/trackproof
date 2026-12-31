@@ -3098,21 +3098,11 @@ def draft_image_assets(
         resolve_scope,
         scope_entity,
     )
-    from trackproof.runtime import deployment_mode
     from trackproof.safety.guards import SafetyViolation, check_blocked_operation
     from trackproof.safety.preview import ChangePlan, store_plan
 
     image_paths = list(image_paths or [])
     image_urls = list(image_urls or [])
-
-    if image_paths and deployment_mode() == "server":
-        return {
-            "error": (
-                "image_paths can't be used here: local file paths aren't "
-                "available on a hosted server; pass image_urls (public "
-                "https/http links to PNG, JPEG or GIF images) instead."
-            )
-        }
 
     try:
         check_blocked_operation("create_image_assets", config.safety)
@@ -3640,27 +3630,7 @@ def confirm_and_apply(
                     "anyway and carry out every other row."
                 )
 
-        from trackproof.runtime import deployment_mode as _deployment_mode
-
-        if forced_by_config and _deployment_mode() == "server":
-            # Hosted: the flag is the workspace's live-changes setting,
-            # switched in the dashboard. There is no config file to edit
-            # and no server for the user to restart.
-            response["dry_run_forced_by"] = "config.safety.require_dry_run"
-            response["remediation"] = (
-                "Live changes are switched off for this workspace (or for "
-                "this client). The workspace owner can switch them on in "
-                "the TrackProof hosted dashboard under Settings → Safety. Passing "
-                "dry_run=false on this tool will keep being overridden until "
-                "then."
-            )
-            response["message"] = (
-                "dry_run=false was IGNORED because live changes are switched "
-                "off for this workspace. No changes were made. Retrying this "
-                "tool with dry_run=false will not succeed until live changes "
-                "are switched on in the dashboard."
-            )
-        elif forced_by_config:
+        if forced_by_config:
             # The caller passed dry_run=false but safety.require_dry_run
             # forced it back on. Tell them exactly why and how to unlock
             # real writes — without this, agents (e.g. Claude Code) retry
@@ -6683,8 +6653,6 @@ def load_image_bytes(payload: dict) -> tuple[bytes, PurePath]:
     URLs are re-fetched and uploads re-read, and both must still match the
     sha256 from the preview.
     """
-    from trackproof.runtime import deployment_mode
-
     if payload.get("url"):
         return _fetch_approved_image_url(payload), _url_path(str(payload["url"]))
     if payload.get("upload_id"):
@@ -6694,13 +6662,6 @@ def load_image_bytes(payload: dict) -> tuple[bytes, PurePath]:
         if upload.sha256 != payload.get("sha256"):
             raise ValueError(f"upload {upload.upload_id} changed since the preview; draft again.")
         return image_bytes, PurePosixPath(upload.name)
-    if deployment_mode() == "server":
-        # Drafts refuse paths on a server; never read server files even
-        # if a path-based plan reached apply some other way.
-        raise ValueError(
-            "local file paths aren't available on a hosted server; "
-            "pass image_urls"
-        )
     path = Path(str(payload["path"]))
     return path.read_bytes(), path
 

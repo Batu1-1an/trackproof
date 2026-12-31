@@ -280,13 +280,6 @@ class TestSubmitSitemap:
         assert result["status"] == "DRY_RUN_SUCCESS"
         assert "429" in result["checks"]["sitemap_reachable"]
 
-    def test_server_mode_refusal_points_to_search_console(self, tmp_path, fake):
-        from trackproof.gsc.write import draft_gsc_sitemap
-
-        with patch("trackproof.runtime.deployment_mode", return_value="server"), \
-             pytest.raises(RuntimeError, match="not offered on this deployment"):
-            draft_gsc_sitemap(_config(tmp_path, write=False), sitemap_url=SITEMAP)
-
     def test_dry_run_fails_when_permission_was_lost(self, tmp_path, fake):
         from trackproof.gsc.write import draft_gsc_sitemap
 

@@ -32,7 +32,6 @@ def fake_apply(monkeypatch, tmp_path):
     runtime.set_default_config(_config(tmp_path))
     yield applied
     runtime.set_default_config(None)
-    runtime.set_deployment_mode("local")
 
 
 def _config(tmp_path, **safety) -> TrackProofConfig:
@@ -192,14 +191,6 @@ async def test_no_dialog_for_an_operation_blocked_after_the_draft(fake_apply, tm
     """confirm_and_apply refuses it with BLOCKED; the user is not asked to approve it first."""
     runtime.set_default_config(_config(tmp_path, blocked_operations=["pause_entity"]))
     _status, asked = await _apply(_plan(), answer={"apply": True})
-    assert asked == []
-
-
-@pytest.mark.asyncio
-async def test_hosted_servers_skip_the_dialog_on_the_older_protocol(fake_apply):
-    runtime.set_deployment_mode("server")
-    status, asked = await _apply(_plan(), answer={"apply": False}, mode="legacy")
-    assert status == "APPLIED"
     assert asked == []
 
 
@@ -364,7 +355,7 @@ async def test_an_unanswered_dialog_does_not_hang_the_next_call(fake_apply):
         )
 
     assert retry.structured_content["status"] == "CONFIRMATION_UNANSWERED"
-    assert "Also allow approval in chat" in retry.structured_content["message"]
+    assert "safety.allow_chat_approval" in retry.structured_content["message"]
     assert fake_apply == []
     plan = get_plan(plan_id)
     assert plan is not None and plan.dialog_requested_at == ""

@@ -16,7 +16,6 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 import requests
 
-import trackproof.auth as trackproof_auth
 from trackproof import runtime, server
 from trackproof.config import TrackProofConfig, MetaAdsConfig, load_config
 from trackproof.meta_ads import auth as meta_auth
@@ -1063,50 +1062,6 @@ def test_a_stored_token_is_enough_to_show_the_tools(config):
     meta_auth._token_path(config).unlink()
     assert not server._meta_ads_set_up(TrackProofConfig())
     assert server._meta_ads_set_up(TrackProofConfig(meta_ads=MetaAdsConfig(ad_account_id="1")))
-
-
-class TestHosted:
-    @pytest.fixture
-    def hosted(self, monkeypatch, config):
-        monkeypatch.setattr(runtime, "_deployment_mode", "server")
-        monkeypatch.setattr(runtime, "current_config", lambda: config, raising=False)
-        monkeypatch.setattr(server, "current_config", lambda: config)
-
-    def test_a_provider_without_meta_refuses_politely(self, hosted, graph, monkeypatch):
-        monkeypatch.setattr(trackproof_auth, "_active_provider", object())
-        result = server.list_meta_ad_accounts()
-        assert "does not support Meta Ads" in result["error"]
-        assert server._meta_ads_configured() is False
-        assert not graph.calls
-
-    def test_the_local_token_is_never_used(self, hosted, graph):
-        result = server.list_meta_ad_accounts()
-        assert "error" in result and not graph.calls
-
-    def test_the_providers_token_is_used(self, hosted, graph, monkeypatch):
-        class Provider:
-            def meta_ads_credentials(self, _config):
-                return MetaCredentials(access_token="EAAtenanttoken000", app_secret="platform-secret")
-
-        monkeypatch.setattr(trackproof_auth, "_active_provider", Provider())
-        graph.on("me/adaccounts", {"data": [account()]})
-        assert server.list_meta_ad_accounts()["total"] == 1
-        assert graph.calls[0]["headers"]["Authorization"] == "Bearer EAAtenanttoken000"
-        assert server._meta_ads_configured() is True
-
-    def test_hints_name_the_dashboard(self, hosted, monkeypatch):
-        error = server._structured_error("x", MetaAdsAuthError("gone", error_code="expired"))
-        assert "Settings → Meta Ads" in error["hint"] and "meta-login" not in error["hint"]
-
-    @pytest.mark.parametrize("code", ["missing_client", "wrong_app_secret"])
-    def test_a_deployment_without_a_working_app_asks_nobody_to_reconnect(self, hosted, code):
-        error = server._structured_error("x", MetaAdsAuthError("no app", error_code=code))
-        assert "not enabled" in error["hint"] and "Reconnect" not in error["hint"]
-
-
-# ---------------------------------------------------------------------------
-# Rules
-# ---------------------------------------------------------------------------
 
 
 def test_the_rules_keep_meta_apart_and_the_hosted_plugins_leave_it_out():

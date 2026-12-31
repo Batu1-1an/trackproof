@@ -1870,10 +1870,8 @@ def _upload_draft_preflight(
     """The guards both upload drafts run before they touch the CSV.
 
     Returns ``(default_region, consent, error_response)`` with the region
-    normalised and the consent validated. Both drafts live on a local file, so
-    the server-mode refusal sits here too.
+    normalised and the consent validated.
     """
-    from trackproof.runtime import deployment_mode
     from trackproof.safety.guards import SafetyViolation, check_blocked_operation
 
     if bool(csv_path) == bool(upload_id):
@@ -1883,15 +1881,6 @@ def _upload_draft_preflight(
                 "TrackProof) or upload_id (a CSV uploaded with upload_conversion_csv)."
             )
         }
-    if csv_path and deployment_mode() == "server":
-        return "", None, {
-            "error": (
-                "csv_path names a file on the machine running TrackProof, which on "
-                "the hosted server is not yours. Upload the CSV with "
-                "upload_conversion_csv and pass its upload_id instead."
-            )
-        }
-
     try:
         check_blocked_operation(operation, config.safety)
     except SafetyViolation as e:

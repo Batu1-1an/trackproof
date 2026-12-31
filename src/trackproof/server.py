@@ -1,7 +1,5 @@
 """TrackProof MCP server — FastMCP instance with all tool registrations."""
 
-from __future__ import annotations
-
 import functools
 import inspect
 import json

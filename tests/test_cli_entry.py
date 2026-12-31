@@ -55,3 +55,13 @@ def test_init_config_missing_file_exits_2(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exc:
         trackproof.main()
     assert exc.value.code == 2
+
+
+def test_audit_help_prints_usage_without_starting_an_audit(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["trackproof", "audit", "--help"])
+    from trackproof import main
+
+    main()
+    out = capsys.readouterr().out
+    assert "Usage: trackproof audit" in out
+    assert "--gtm-container" in out

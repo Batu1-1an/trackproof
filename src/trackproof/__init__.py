@@ -250,10 +250,32 @@ def main() -> None:
         return
 
     if args and args[0] == "audit":
+        options = args[1:]
+        if "-h" in options or "--help" in options:
+            print("""\
+Usage: trackproof audit [options]
+
+Runs a scored tracking audit across Ads, GA4, GTM and Consent Mode and prints
+the score with its top findings.
+
+Options:
+  --start YYYY-MM-DD        Start date (default last 30 days)
+  --end YYYY-MM-DD          End date (inclusive)
+  --customer ID             Google Ads customer ID
+  --property ID             GA4 property, e.g. properties/123456789
+  --conversions a,b         GA4 conversion event names
+  --events a,b              Event names expected from site code
+  --gtm-account ID          GTM account ID
+  --gtm-container ID        GTM container ID
+  --url URL                 Page for the Consent Mode check
+  --code-path PATH          Local folder/file for the Consent Mode check
+  --md FILE / --html FILE / --json FILE   Write the report in that format
+  -h, --help                Show this help
+""")
+            return
+
         from trackproof.audit_report import write_report
         from trackproof.server import run_tracking_audit
-
-        options = args[1:]
         def _opt(flag: str, default: str = "") -> str:
             return options[options.index(flag) + 1] if flag in options and options.index(flag) + 1 < len(options) else default
 

@@ -28,7 +28,7 @@ Thumbs.db
 
 # Generated reports and guides (may contain real business data)
 reports/
-guides/
+/guides/
 
 # Playwright MCP
 .playwright-mcp/

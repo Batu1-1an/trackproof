@@ -18,7 +18,13 @@ python scripts/sync-rules.py  # Sync rules: .cursor/rules/ -> .claude/rules/
 ```
 src/trackproof/
 ├── __init__.py        # Entry point — routes 'trackproof init' vs MCP server
-├── server.py          # FastMCP server — all tool registrations + toolset tags
+├── server.py          # FastMCP server setup, health check, uploads, toolsets, audit tool
+├── tools/             # Tool registrations grouped by platform (common.py holds shared decorators)
+├── audit_report.py    # Scored tracking audit report (Markdown / HTML / JSON)
+├── consent_audit.py   # Consent Mode v2 static checks
+├── reconcile.py       # Shopify/WooCommerce vs platform conversion reconciliation
+├── watch.py           # Scheduled audits and webhook alerts
+├── doctor.py          # Offline diagnostics
 ├── config.py          # Config loader (~/.trackproof/config.yaml)
 ├── auth.py            # OAuth 2.0 (user-supplied credentials, headless fallback) + service accounts
 ├── cli.py             # Interactive setup wizard (own Google Cloud project + auto-discovery)

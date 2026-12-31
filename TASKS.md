@@ -158,7 +158,7 @@ T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu v
 
 ### Kısmi tamamlanan
 - **T12:** Hatalar `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. `run_tracking_audit`, `consent_mode_check`, `reconcile_orders`, GA4/GSC raporları ve Google Ads performans raporları için `outputSchema` eklendi; kalan yazma araçları için henüz yok.
-- **T24:** `server.py` 13.6k → 5.3k satır. GA4, GSC, Ads okuma, cross-reference, GTM, Reddit, LinkedIn, Meta, Microsoft, tracking, planning ve brand araçları `trackproof/tools/` modüllerine taşındı; araç listesi/etiket/şema çıktısı önce/sonra aynı. Kalan bölümler (health_check, uploads, Ads write, run_tracking_audit, toolsets) sonraki turlarda taşınabilir.
+- **T24:** `server.py` 13.6k → 1.7k satır. GA4, GSC, Ads okuma, Ads yazma, cross-reference, GTM, Reddit, LinkedIn, Meta, Microsoft, tracking, planning ve brand araçları `trackproof/tools/` modüllerine taşındı; araç listesi/etiket/şema çıktısı önce/sonra aynı. Sunucuda yalnızca FastMCP kurulumu, health_check, uploads, toolsets, run_tracking_audit ve kayıt yardımcıları kaldı.
 - **T31:** TikTok Ads / Amazon API istemcileri eklenmedi; Shopify/WooCommerce CSV mutabakatı (`reconcile_orders`) eklendi.
 - **T32:** MCP Apps views yalnızca `get_campaign_performance` ile sınırlı; yeni audit görünümleri eklenmedi.
 - **T34:** `server.json` ve `glama.json` hazır; PyPI sonrası MCP Registry / Smithery / PulseMCP kaydı kullanıcı hesabı gerektirir (`docs/DISTRIBUTION.md`).

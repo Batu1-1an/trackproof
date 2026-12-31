@@ -130,7 +130,13 @@ Expose only part of the catalogue with `TRACKPROOF_TOOLSETS`, for example `ads:r
 
 ```
 src/trackproof/
-├── server.py        # FastMCP server: tool registrations, safety annotations, toolsets
+├── server.py        # FastMCP setup, health check, uploads, toolsets, audit tool
+├── tools/           # Tool registrations grouped by platform (common.py: shared decorators)
+├── audit_report.py  # Scored tracking audit report (Markdown / HTML / JSON)
+├── consent_audit.py # Consent Mode v2 static checks
+├── reconcile.py     # Shopify/WooCommerce vs platform conversion reconciliation
+├── watch.py         # Scheduled audits and webhook alerts
+├── doctor.py        # Offline configuration and token diagnostics
 ├── cli.py           # `trackproof init` wizard
 ├── config.py        # Config loader (~/.trackproof/config.yaml)
 ├── auth.py          # Google OAuth (own credentials, headless fallback)
@@ -143,6 +149,7 @@ src/trackproof/
 └── rules/           # Orchestration rules + slash commands
 tests/               # Unit tests
 scripts/             # Rule sync helpers
+docs/                # Guides and distribution checklist
 ```
 
 ## Development
@@ -153,6 +160,8 @@ uv run pytest
 ```
 
 See [CLAUDE.md](CLAUDE.md) for architecture notes and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+Guides: [Consent gap or broken tracking?](docs/guides/consent-vs-broken-tracking.md), [GA4 and Meta Ads setup](docs/guides/ga4-and-meta-setup.md), [Order reconciliation](docs/guides/order-reconciliation.md), [Watch and alerts](docs/guides/watch-and-alerts.md). Distribution steps: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
 ## License
 

@@ -41,6 +41,64 @@ _LOCAL_WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, ide
 # Structured output schemas advertised for the flagship audit tools. They are
 # permissive at the top level (an {"error": ...} result still validates as an
 # object) while documenting the fields every result carries.
+_GA4_REPORT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "property": {"type": "string"},
+        "dimensions": {"type": "array"},
+        "metrics": {"type": "array"},
+        "rows": {"type": "array", "items": {"type": "object"}},
+        "row_count": {"type": "integer"},
+        "total_row_count": {"type": "integer"},
+        "date_range": {"type": "object"},
+        "insights": {"type": "array", "items": {"type": "string"}},
+        "error": {"type": "string"},
+        "hint": {"type": "string"},
+    },
+}
+_GSC_REPORT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "site_url": {"type": "string"},
+        "date_range": {"type": "object"},
+        "dimensions": {"type": "array"},
+        "rows": {"type": "array", "items": {"type": "object"}},
+        "total_rows": {"type": "integer"},
+        "next_start_row": {"type": "integer"},
+        "notes": {"type": "array"},
+        "error": {"type": "string"},
+        "hint": {"type": "string"},
+    },
+}
+_GA4_ACCOUNTS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "accounts": {"type": "array", "items": {"type": "object"}},
+        "total_accounts": {"type": "integer"},
+        "total_properties": {"type": "integer"},
+        "error": {"type": "string"},
+        "hint": {"type": "string"},
+    },
+}
+_ADS_REPORT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "campaigns": {"type": "array", "items": {"type": "object"}},
+        "ads": {"type": "array", "items": {"type": "object"}},
+        "keywords": {"type": "array", "items": {"type": "object"}},
+        "search_terms": {"type": "array", "items": {"type": "object"}},
+        "total_campaigns": {"type": "integer"},
+        "total_ads": {"type": "integer"},
+        "total_keywords": {"type": "integer"},
+        "total_search_terms": {"type": "integer"},
+        "compact": {"type": "boolean"},
+        "totals": {"type": "object"},
+        "insights": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"},
+        "error": {"type": "string"},
+        "hint": {"type": "string"},
+    },
+}
 _TRACKING_AUDIT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -1480,7 +1538,7 @@ def _offered_tool_names() -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-@_tool(title="List Analytics properties", annotations=_READONLY, tags={"ga4"})
+@_tool(title="List Analytics properties", annotations=_READONLY, tags={"ga4"}, output_schema=_GA4_ACCOUNTS_SCHEMA)
 @_safe
 def get_account_summaries() -> dict:
     """List all GA4 accounts and properties accessible by the authenticated user.
@@ -1493,7 +1551,7 @@ def get_account_summaries() -> dict:
     return _impl(current_config())
 
 
-@_tool(title="Analytics report", annotations=_READONLY, tags={"ga4"})
+@_tool(title="Analytics report", annotations=_READONLY, tags={"ga4"}, output_schema=_GA4_REPORT_SCHEMA)
 @_safe
 def run_ga4_report(
     dimensions: _StrListOpt = None,
@@ -2053,7 +2111,7 @@ def list_gsc_sites() -> dict:
     return _impl(current_config())
 
 
-@_tool(title="Search Console report", annotations=_READONLY, tags={"gsc"})
+@_tool(title="Search Console report", annotations=_READONLY, tags={"gsc"}, output_schema=_GSC_REPORT_SCHEMA)
 @_safe
 def run_gsc_report(
     site_url: str = "",
@@ -2523,7 +2581,7 @@ def list_accounts(limit: int = 200) -> dict:
     return _impl(current_config(), limit=limit)
 
 
-@_tool(title="Campaign performance", annotations=_READONLY, tags={"ads"})
+@_tool(title="Campaign performance", annotations=_READONLY, tags={"ads"}, output_schema=_ADS_REPORT_SCHEMA)
 @_safe
 def get_campaign_performance(
     customer_id: str = "",
@@ -2562,7 +2620,7 @@ def get_campaign_performance(
     )
 
 
-@_tool(title="Ad performance", annotations=_READONLY, tags={"ads"})
+@_tool(title="Ad performance", annotations=_READONLY, tags={"ads"}, output_schema=_ADS_REPORT_SCHEMA)
 @_safe
 def get_ad_performance(
     customer_id: str = "",
@@ -2599,7 +2657,7 @@ def get_ad_performance(
     )
 
 
-@_tool(title="Keyword performance", annotations=_READONLY, tags={"ads"})
+@_tool(title="Keyword performance", annotations=_READONLY, tags={"ads"}, output_schema=_ADS_REPORT_SCHEMA)
 @_safe
 def get_keyword_performance(
     customer_id: str = "",
@@ -2634,7 +2692,7 @@ def get_keyword_performance(
     )
 
 
-@_tool(title="Search terms report", annotations=_READONLY, tags={"ads"})
+@_tool(title="Search terms report", annotations=_READONLY, tags={"ads"}, output_schema=_ADS_REPORT_SCHEMA)
 @_safe
 def get_search_terms(
     customer_id: str = "",

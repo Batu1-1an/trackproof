@@ -31,7 +31,12 @@ def test_annotations_carry_idempotency_and_world_hints():
 async def test_flagship_tools_advertise_output_schemas():
     async with Client(server.mcp) as client:
         tools = {t.name: t for t in await client.list_tools()}
-    for name in ("run_tracking_audit", "consent_mode_check", "reconcile_orders"):
+    for name in (
+        "run_tracking_audit", "consent_mode_check", "reconcile_orders",
+        "get_account_summaries", "run_ga4_report", "run_gsc_report",
+        "get_campaign_performance", "get_ad_performance",
+        "get_keyword_performance", "get_search_terms",
+    ):
         schema = tools[name].output_schema
         assert schema and schema.get("type") == "object", name
         assert "error" in schema.get("properties", {}), name

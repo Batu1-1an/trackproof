@@ -154,10 +154,10 @@ T24, T29, T30, T31, T32, T35, T36–T42.
 ## Uygulama Durumu (30 Aralık 2026)
 
 ### Tamamlandı
-T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu ve `v0.1.0` etiketi kullanıcı hesabı gerektirir), T07, T08, T09, T10, T11, T13, T14, T16, T17, T18, T19, T20, T21, T22, T26, T27, T28, T29, T30, T33, T35, T36, T37, T40, T41, T42.
+T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu ve `v0.1.0` etiketi kullanıcı hesabı gerektirir), T07, T08, T09, T10, T11, T13, T14, T16, T17, T18, T19, T20, T21, T22, T26, T27, T28, T29, T30, T33, T35, T36, T37, T39 (pytest-xdist, `-n auto` ile CI'da paralel), T40, T41, T42.
 
 ### Kısmi tamamlanan
-- **T12:** Hatalar artık `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. Öne çıkan denetim araçları için ayrı Pydantic `outputSchema` tanımları henüz eklenmedi.
+- **T12:** Hatalar artık `isError: true` dönüyor; `idempotentHint`/`openWorldHint` doğru set edildi. `run_tracking_audit`, `consent_mode_check` ve `reconcile_orders` için `outputSchema` eklendi; diğer araçlar için henüz yok.
 - **T15:** Preview araç adları (`update_campaign` vb.) henüz `draft_*` olarak yeniden adlandırılmadı; araç açıklamaları ve approval card akışı preview olduğunu belirtiyor.
 - **T23:** Kural dosyaları ve README hosted ifadelerden temizlendi; `deployment_mode("server")` kod dalları hâlâ depoda (embedding API olarak dokümante edilmedi).
 - **T25:** HTTP/stdio başlangıç süresi testi eklendi; soğuk başlangıç için lazy import optimizasyonu yapılmadı.
@@ -165,7 +165,6 @@ T01, T02, T03, T04, T05, T06 (workflow hazır; PyPI Trusted Publisher kurulumu v
 - **T32:** MCP Apps views yalnızca `get_campaign_performance` ile sınırlı; yeni audit görünümleri eklenmedi.
 - **T34:** `server.json` ve `glama.json` hazır; PyPI sonrası MCP Registry / Smithery / PulseMCP kaydı kullanıcı hesabı gerektirir (`docs/DISTRIBUTION.md`).
 - **T38:** CRM (HubSpot/Salesforce) adaptörleri eklenmedi.
-- **T39:** Test süresi iyileştirmesi (xdist vb.) yapılmadı.
 
 ### Açık kararlar
 - Hosted/server modu tamamen kaldırılsın mı? (T23)

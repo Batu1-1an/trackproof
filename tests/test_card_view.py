@@ -728,7 +728,7 @@ def test_get_currency_code_still_falls_back_to_eur(config):
 async def test_card_apps_get_the_view_next_to_the_code_and_the_model_does_not(config):
     async with Client(server.mcp, extensions=CARDS) as client:
         result = await client.call_tool(
-            "pause_entity", {"entity_type": "campaign", "entity_id": "123", "customer_id": "1234567890"},
+            "draft_pause_entity", {"entity_type": "campaign", "entity_id": "123", "customer_id": "1234567890"},
             raise_on_error=False)
     meta = result.meta[META_KEY]
     assert meta["code"] and meta["view"]["rows"] == [{"label": "Target status", "kind": "text", "text": "Paused"}]
@@ -748,7 +748,7 @@ async def test_a_plan_the_view_cannot_describe_still_gets_its_card(config, monke
     monkeypatch.setattr(card_view_module, "card_view", broken)
     async with Client(server.mcp, extensions=CARDS) as client:
         result = await client.call_tool(
-            "pause_entity", {"entity_type": "campaign", "entity_id": "123", "customer_id": "1234567890"},
+            "draft_pause_entity", {"entity_type": "campaign", "entity_id": "123", "customer_id": "1234567890"},
             raise_on_error=False)
     meta = result.meta[META_KEY]
     assert meta["code"] and "view" not in meta

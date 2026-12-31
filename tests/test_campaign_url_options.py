@@ -287,7 +287,7 @@ async def test_both_tools_document_the_parameters():
     from trackproof.server import mcp
 
     tools = {t.name: t for t in await mcp.list_tools()}
-    for name in ("draft_campaign", "update_campaign"):
+    for name in ("draft_campaign", "draft_update_campaign"):
         properties = tools[name].parameters["properties"]
         for param in ("tracking_url_template", "final_url_suffix", "url_custom_parameters"):
             assert properties[param].get("description"), (name, param)

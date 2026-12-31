@@ -44,4 +44,4 @@ After the campaign exists:
 2. At least four sitelinks with `draft_sitelinks`
 3. `attach_shared_set_to_campaigns` for an existing shared negative keyword list; new campaigns don't inherit it
 4. More ad groups for other keyword themes with `draft_ad_group`
-5. `enable_entity` once ads and sitelinks are in place and the user has reviewed everything
+5. `draft_enable_entity` once ads and sitelinks are in place and the user has reviewed everything

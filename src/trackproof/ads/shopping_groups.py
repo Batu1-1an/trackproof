@@ -325,7 +325,7 @@ def draft_shopping_product_groups(
         errors.append("An excluded 'everything else' group has no bid")
     if everything_else_excluded and not any(not g["excluded"] for g in wanted):
         errors.append("This would exclude every product, so the ad group could not serve. Pause it instead "
-                      "(pause_entity).")
+                      "(draft_pause_entity).")
     if errors:
         return {"error": "Validation failed", "details": errors}
 
@@ -431,7 +431,7 @@ def draft_shopping_product_groups(
         # One group for all products, before and after: only its bid can change.
         mode = "update"
         if everything_else_excluded:
-            errors.append("Excluding every product stops the ad group; pause it instead (pause_entity).")
+            errors.append("Excluding every product stops the ad group; pause it instead (draft_pause_entity).")
         elif others_bid != others_now["bid"]:
             updates.append({"criterion_id": others_now["criterion_id"], "bid": others_bid})
             rows.append({"group": "all products", "now": describe(False, others_now["bid"]),

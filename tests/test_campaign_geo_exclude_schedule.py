@@ -509,9 +509,9 @@ async def test_the_mcp_tools_take_both_parameters():
     from trackproof.server import mcp
 
     tools = {tool.name: tool for tool in await mcp.list_tools()}
-    for name in ("draft_campaign", "update_campaign"):
+    for name in ("draft_campaign", "draft_update_campaign"):
         properties = tools[name].parameters["properties"]
         for param in ("geo_exclude_ids", "ad_schedule"):
             assert properties[param].get("description"), (name, param)
         assert not {"geo_exclude_ids", "ad_schedule"} & set(tools[name].parameters.get("required", []))
-    assert "REPLACES" in tools["update_campaign"].parameters["properties"]["ad_schedule"]["description"]
+    assert "REPLACES" in tools["draft_update_campaign"].parameters["properties"]["ad_schedule"]["description"]

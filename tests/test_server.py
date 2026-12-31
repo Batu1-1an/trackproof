@@ -495,7 +495,7 @@ class TestToolsets:
         server._apply_toolsets_env()
         try:
             names = {t.name for t in await server.mcp.list_tools()}
-            assert {"draft_campaign", "pause_entity", "get_campaign_performance"} <= names
+            assert {"draft_campaign", "draft_pause_entity", "get_campaign_performance"} <= names
             assert "discover_keywords" not in names
         finally:
             server.mcp._transforms[:] = saved

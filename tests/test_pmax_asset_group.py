@@ -240,7 +240,7 @@ class TestApply:
 
         assert len(service.requests) == 1
         assert result["asset_group_id"] == "888" and result["status"] == "PAUSED"
-        assert "enable_entity" in result["next_steps"]
+        assert "draft_enable_entity" in result["next_steps"]
 
     def test_the_dry_run_validates_the_request(self, config):
         service = _Service()

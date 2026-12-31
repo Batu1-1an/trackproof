@@ -144,7 +144,7 @@ def _keyword_bid_note(strategy: str) -> str:
     if strategy == "TARGET_SPEND":
         return (
             "Maximize clicks (TARGET_SPEND) sets the bids itself and ignores keyword "
-            "bids. Its lever is the campaign's maximum CPC limit: update_campaign(max_cpc=...)."
+            "bids. Its lever is the campaign's maximum CPC limit: draft_update_campaign(max_cpc=...)."
         )
     return (
         f"{strategy or 'This bidding strategy'} sets the bids itself and ignores keyword "
@@ -802,7 +802,7 @@ def draft_bid_adjustments(
                 "error": "Validation failed",
                 "details": [
                     "This would set every device to -100%, so the campaign could not serve at "
-                    "all. Pause the campaign instead (pause_entity)."
+                    "all. Pause the campaign instead (draft_pause_entity)."
                 ],
             }
     if state["status"] != "ENABLED":

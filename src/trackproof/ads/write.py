@@ -2060,7 +2060,7 @@ def update_ad_group(
                 errors.append(
                     "Maximize Clicks (TARGET_SPEND) ignores ad-group CPC bids. "
                     "The campaign cpc_bid_ceiling is the active constraint — "
-                    "set it via update_campaign(max_cpc=...) instead. "
+                    "set it via draft_update_campaign(max_cpc=...) instead. "
                     "No change made."
                 )
             else:
@@ -2153,7 +2153,7 @@ def remove_entity(
     - ``asset``: bare asset ID
 
     This is a DESTRUCTIVE operation — removed entities cannot be re-enabled.
-    Prefer ``pause_entity`` unless the user explicitly wants permanent removal.
+    Prefer ``draft_pause_entity`` unless the user explicitly wants permanent removal.
     Call ``confirm_and_apply`` with the returned plan_id to execute.
     """
     from trackproof.safety.guards import SafetyViolation, check_blocked_operation
@@ -2345,7 +2345,7 @@ def draft_campaign(
         if "start_date" in demand_gen_only or "end_date" in demand_gen_only:
             details.append(
                 "For dates on a Search campaign: create it (it starts PAUSED), then set them with "
-                "update_campaign(start_date=..., end_date=...)."
+                "draft_update_campaign(start_date=..., end_date=...)."
             )
         return {"error": "Validation failed", "details": details}
 
@@ -2420,7 +2420,7 @@ def draft_campaign(
         target_changes["account_time_zone"] = time_zone
         warnings.append(_time_zone_note(time_zone))
         # Only a warning: the new campaign is PAUSED, so nothing stops serving.
-        # update_campaign double-confirms a live campaign's first schedule.
+        # draft_update_campaign double-confirms a live campaign's first schedule.
         warnings.append(
             f"Campaign '{campaign_name}' is created PAUSED. Once it is enabled it serves "
             "only inside these windows: no ads at other hours or on days without a window."
@@ -4225,7 +4225,7 @@ def _existing_negative_geo_exclusions(
 ) -> list[str]:
     """Return geo_target_constant IDs that are currently negative-excluded.
 
-    Used by ``update_campaign`` to surface preserved negative-location
+    Used by ``draft_update_campaign`` to surface preserved negative-location
     criteria in the preview when ``geo_target_ids`` is being changed.
     Negative location criteria survive a positive-geo replacement (issue
     #32) — this helper makes that explicit in the preview so users can

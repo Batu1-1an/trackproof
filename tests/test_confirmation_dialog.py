@@ -260,7 +260,7 @@ def test_only_confirm_and_apply_answers_are_explained():
         return SimpleNamespace(method=method, params={"name": name, "requestState": state, "arguments": {"plan_id": "p1"}})
 
     assert server._late_dialog_answer(ctx("tools/call", "confirm_and_apply")) == "p1"
-    assert server._late_dialog_answer(ctx("tools/call", "pause_entity")) is None
+    assert server._late_dialog_answer(ctx("tools/call", "draft_pause_entity")) is None
     assert server._late_dialog_answer(ctx("prompts/get", "confirm_and_apply")) is None
     assert server._late_dialog_answer(ctx("tools/call", "confirm_and_apply", state=None)) is None
 

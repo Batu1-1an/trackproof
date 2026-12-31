@@ -1,4 +1,4 @@
-"""Campaign start and end date on update_campaign.
+"""Campaign start and end date on draft_update_campaign.
 
 None leaves the end date unchanged, "YYYY-MM-DD" sets the last day the campaign
 runs, "" removes it. In API v23+ the field is Campaign.end_date_time
@@ -152,7 +152,7 @@ async def test_tool_documents_end_date():
     from trackproof.server import mcp
 
     tools = {t.name: t for t in await mcp.list_tools()}
-    assert "end_date" in tools["update_campaign"].parameters["properties"]
+    assert "end_date" in tools["draft_update_campaign"].parameters["properties"]
 
 
 TODAY = datetime.now(UTC).date().isoformat()

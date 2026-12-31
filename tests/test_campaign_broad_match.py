@@ -255,5 +255,5 @@ async def test_update_campaign_documents_the_parameter():
     from trackproof.server import mcp
 
     tools = {t.name: t for t in await mcp.list_tools()}
-    assert tools["update_campaign"].parameters["properties"]["keyword_match_type"].get("description")
+    assert tools["draft_update_campaign"].parameters["properties"]["keyword_match_type"].get("description")
     assert "keyword_match_type" not in tools["draft_campaign"].parameters["properties"]

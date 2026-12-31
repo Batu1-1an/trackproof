@@ -4414,7 +4414,7 @@ def get_keyword_bids(ad_group_id: str = "", campaign_id: str = "", customer_id: 
 
 @_tool(title="Draft keyword bids", annotations=_WRITE, tags={"ads"})
 @_safe
-def update_keyword_bids(bids: _DictList, customer_id: str = "") -> dict:
+def draft_update_keyword_bids(bids: _DictList, customer_id: str = "") -> dict:
     """Draft new maximum CPC bids for keywords — returns a PREVIEW.
 
     Keyword bids apply only in campaigns on MANUAL_CPC: automated strategies
@@ -5056,7 +5056,7 @@ def draft_bid_strategy_assignment(strategy_id: str, campaign_ids: _StrList, cust
     toward the portfolio's target, after a learning phase. A campaign with
     campaign-level broad match is refused for a strategy that is not Smart
     Bidding. Taking a campaign out of a portfolio is done by giving it a
-    strategy of its own with update_campaign. The apply refuses if a
+    strategy of its own with draft_update_campaign. The apply refuses if a
     campaign's bidding changed after the preview. The preview returns a
     plan_id; nothing changes until confirm_and_apply applies it.
 
@@ -6339,7 +6339,7 @@ def draft_campaign(
         start_date: DEMAND_GEN only. First day the campaign runs, YYYY-MM-DD
             in the account time zone. Empty starts when it is enabled. Refused
             for SEARCH: create the campaign, then set dates with
-            update_campaign.
+            draft_update_campaign.
         end_date: DEMAND_GEN only. Last day the campaign runs, YYYY-MM-DD.
             Empty runs indefinitely. Refused for SEARCH, like start_date.
         channels: DEMAND_GEN only. Where the ad group serves, any of
@@ -6431,7 +6431,7 @@ def draft_ad_group(
 
 @_tool(title="Draft campaign changes", annotations=_WRITE, tags={"ads"})
 @_safe
-def update_campaign(
+def draft_update_campaign(
     campaign_id: str,
     customer_id: str = "",
     bidding_strategy: str = "",
@@ -7416,7 +7416,7 @@ def update_ad_group(
     A bid change applies only when the campaign uses MANUAL_CPC: automated
     bidding strategies ignore ad-group CPC bids, so such a change is refused
     (for Maximize Clicks the campaign cpc_bid_ceiling, set through
-    update_campaign, is the active constraint). Bid increases above the
+    draft_update_campaign, is the active constraint). Bid increases above the
     configured safety.max_bid_increase_pct are refused. Returns a preview with
     a plan_id; nothing changes until confirm_and_apply applies it.
 
@@ -8303,14 +8303,14 @@ def draft_image_assets(
 
 @_tool(title="Draft pausing an entity", annotations=_WRITE, tags={"ads"})
 @_safe
-def pause_entity(
+def draft_pause_entity(
     entity_type: str,
     entity_id: str,
     customer_id: str = "",
 ) -> dict:
     """Draft pausing a campaign, ad group, ad, or keyword — returns a PREVIEW.
 
-    Pausing is reversible with enable_entity. Returns a preview with a plan_id
+    Pausing is reversible with draft_enable_entity. Returns a preview with a plan_id
     (target status PAUSED); nothing changes until confirm_and_apply applies it.
 
     Args:
@@ -8336,7 +8336,7 @@ def pause_entity(
 
 @_tool(title="Draft enabling an entity", annotations=_WRITE, tags={"ads"})
 @_safe
-def enable_entity(
+def draft_enable_entity(
     entity_type: str,
     entity_id: str,
     customer_id: str = "",
@@ -8376,7 +8376,7 @@ def remove_entity(
 ) -> dict:
     """Draft REMOVING an entity — returns a PREVIEW. This is IRREVERSIBLE.
 
-    Removed entities cannot be re-enabled; pause_entity is the reversible way
+    Removed entities cannot be re-enabled; draft_pause_entity is the reversible way
     to temporarily disable something. Returns a preview with a plan_id and
     requires_double_confirm=true; nothing changes until confirm_and_apply
     applies it.

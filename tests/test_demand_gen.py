@@ -336,7 +336,7 @@ class TestDraftCampaignArguments:
         (name,) = argument
         assert result["error"] == "Validation failed" and name in result["details"][0]
         if "date" in name:
-            assert "update_campaign" in result["details"][1]
+            assert "draft_update_campaign" in result["details"][1]
 
 
 

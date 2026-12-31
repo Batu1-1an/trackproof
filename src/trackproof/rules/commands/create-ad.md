@@ -47,4 +47,4 @@ Request: $ARGUMENTS
 ## Next
 
 - Suggest sitelinks with `draft_sitelinks` (at least four) if the campaign has none
-- Remind the user to enable the ad with `enable_entity` after review
+- Remind the user to enable the ad with `draft_enable_entity` after review

@@ -199,7 +199,7 @@ def draft_asset_group(
             return {"error": "Validation failed", "details": errors}
 
     warnings.append(
-        "The asset group is created PAUSED. Review it, then enable it with enable_entity(entity_type='asset_group')."
+        "The asset group is created PAUSED. Review it, then enable it with draft_enable_entity(entity_type='asset_group')."
     )
     if campaign["status"] == "ENABLED":
         warnings.append(
@@ -364,6 +364,6 @@ def apply_create_asset_group(client: object, cid: str, changes: dict) -> dict:
         "next_steps": (
             "Google reviews the new assets before they serve (get_pmax_assets shows their status). Add an "
             "audience signal with draft_asset_group_signals if you have one, then enable the asset group with "
-            "enable_entity(entity_type='asset_group')."
+            "draft_enable_entity(entity_type='asset_group')."
         ),
     }

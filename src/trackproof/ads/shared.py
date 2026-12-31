@@ -13,7 +13,7 @@ Portfolio bid strategy
     A ``bidding_strategy`` resource with a name, a type and its targets. A
     campaign points to it with ``campaign.bidding_strategy``; Google then bids
     for all its campaigns toward one target. Leaving a portfolio means giving
-    the campaign a strategy of its own, which ``update_campaign`` does.
+    the campaign a strategy of its own, which ``draft_update_campaign`` does.
 
 Every change is one ``GoogleAdsService.mutate`` request: a new budget or
 strategy and the campaigns that move onto it apply together or not at all.
@@ -389,7 +389,7 @@ def draft_shared_budget(
             "expected_amount_micros": to_micros(current["daily_budget"]),
             "expected_campaigns": sorted(c["id"] for c in users),
         },
-        # Like a budget change through update_campaign on a shared budget.
+        # Like a budget change through draft_update_campaign on a shared budget.
         requires_double_confirm=amount_changes and bool(users),
     )
     return store_draft(plan, warnings=warnings or None)
@@ -625,7 +625,7 @@ def _moving(campaigns: list[dict], ids: list[str], strategy: dict, errors: list[
             errors.append(
                 f"'{campaign['name']}' has campaign-level broad match on, which needs Smart "
                 f"Bidding. {_TYPE_WORDS[strategy['strategy_type']]} is not: turn broad match off "
-                "first (update_campaign keyword_match_type=\"UNSPECIFIED\")."
+                "first (draft_update_campaign keyword_match_type=\"UNSPECIFIED\")."
             )
             continue
         current = _TYPE_WORDS.get(campaign["bidding_strategy"], campaign["bidding_strategy"])
@@ -763,7 +763,7 @@ def draft_bid_strategy(
                 "error": "Validation failed",
                 "details": [
                     f"'{current['name']}' still bids for {listed}. Give them another strategy first "
-                    "(update_campaign bidding_strategy, or draft_bid_strategy_assignment)."
+                    "(draft_update_campaign bidding_strategy, or draft_bid_strategy_assignment)."
                 ],
             }
         plan = ChangePlan(

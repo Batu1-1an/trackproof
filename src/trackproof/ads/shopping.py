@@ -281,7 +281,7 @@ def apply_create_shopping_campaign(client: object, cid: str, changes: dict) -> d
         "status": "PAUSED",
         "next_steps": (
             "Check get_merchant_feed_health for disapproved products, then enable the campaign "
-            "with enable_entity(entity_type='campaign')."
+            "with draft_enable_entity(entity_type='campaign')."
         ),
     }
 

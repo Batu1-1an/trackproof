@@ -276,7 +276,7 @@ class TestBudgetRuleOfThumb:
 
         assert "Google recommends at least 5x" not in source
         assert "publishes no fixed multiple" not in source
-        # draft_campaign and update_campaign each carry the corrected wording.
+        # draft_campaign and draft_update_campaign each carry the corrected wording.
         assert source.count("5x is TrackProof's rule of thumb") == 2
         assert source.count("2 to 3 times the target CPA") == 2
 

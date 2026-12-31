@@ -98,3 +98,22 @@ def test_removing_an_already_removed_entity_is_flagged(tmp_path):
     preview, _ = _with_rows(rows, lambda: write.remove_entity(
         _config(tmp_path), entity_type="campaign", entity_id="5"))
     assert "already REMOVED" in preview["changes"]["warnings"][0]
+
+
+@pytest.mark.asyncio
+async def test_preview_tools_are_named_draft():
+    from trackproof import server
+    from trackproof.safety.approval import CARD_URI
+
+    tools = {t.name: t for t in await server.mcp.list_tools()}
+    for name in (
+        "draft_update_campaign",
+        "draft_update_keyword_bids",
+        "draft_pause_entity",
+        "draft_enable_entity",
+    ):
+        assert name in tools, name
+        assert tools[name].annotations.destructive_hint is False
+        assert tools[name].meta["ui"]["resourceUri"] == CARD_URI
+    for old in ("update_campaign", "update_keyword_bids", "pause_entity", "enable_entity"):
+        assert old not in tools, old

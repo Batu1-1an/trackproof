@@ -163,7 +163,7 @@ def test_update_ad_group_max_cpc_target_spend_message(config, monkeypatch):
     detail = result["details"][0]
     assert "Maximize Clicks" in detail
     assert "TARGET_SPEND" in detail
-    assert "update_campaign" in detail
+    assert "draft_update_campaign" in detail
     assert "No change made" in detail
 
 

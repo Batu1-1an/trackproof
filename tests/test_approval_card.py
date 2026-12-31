@@ -42,7 +42,7 @@ def _plan(**kwargs) -> ChangePlan:
 
 async def _draft(client) -> tuple[str, str, object]:
     result = await client.call_tool(
-        "pause_entity",
+        "draft_pause_entity",
         {"entity_type": "campaign", "entity_id": "123", "customer_id": "1234567890"},
         raise_on_error=False,
     )
@@ -56,7 +56,7 @@ async def test_write_tools_declare_the_card_and_the_resource_serves_it():
         tools = {tool.name: tool for tool in await client.list_tools()}
         resource = (await client.read_resource(CARD_URI))[0]
 
-    assert tools["pause_entity"].meta["ui"]["resourceUri"] == CARD_URI
+    assert tools["draft_pause_entity"].meta["ui"]["resourceUri"] == CARD_URI
     assert "ui" not in (tools["get_campaign_performance"].meta or {})
     assert "ui" not in (tools["confirm_and_apply"].meta or {})
     assert resource.mime_type == "text/html;profile=mcp-app"

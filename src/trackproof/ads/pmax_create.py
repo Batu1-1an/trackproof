@@ -373,7 +373,7 @@ def draft_pmax_campaign(
     )
     warnings.append(
         "The campaign is created PAUSED. Review it, then enable it with "
-        "enable_entity(entity_type='campaign')."
+        "draft_enable_entity(entity_type='campaign')."
     )
 
     changes: dict[str, Any] = {
@@ -608,6 +608,6 @@ def apply_create_pmax_campaign(client: object, cid: str, changes: dict) -> dict:
         "next_steps": (
             "Google reviews the assets before they serve (get_pmax_assets shows their status). "
             "Add an audience signal with draft_asset_group_signals if you have one, check "
-            "conversion tracking, then enable the campaign with enable_entity(entity_type='campaign')."
+            "conversion tracking, then enable the campaign with draft_enable_entity(entity_type='campaign')."
         ),
     }

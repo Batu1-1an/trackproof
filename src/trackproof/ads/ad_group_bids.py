@@ -382,7 +382,7 @@ def draft_ad_group_bid_adjustments(
         if after and all(v == -100 for v in after.values()):
             return {"error": "Validation failed", "details": [
                 ("This would set every device of the ad group to -100%, so it could not serve. Pause the ad group "
-                "instead (pause_entity).")]}
+                "instead (draft_pause_entity).")]}
     if state["campaign_status"] != "ENABLED" or state["ad_group_status"] != "ENABLED":
         warnings.append("The ad group or its campaign is not enabled; the adjustments apply once both are.")
 

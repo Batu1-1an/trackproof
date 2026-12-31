@@ -258,7 +258,7 @@ def apply_create_demand_gen_campaign(client: object, cid: str, changes: dict) ->
         "next_steps": (
             "Attach an audience with draft_demand_gen_audience(ad_group_id=...), upload images with "
             "draft_library_image_assets, add the ad with draft_demand_gen_ad, then enable the "
-            "campaign with enable_entity(entity_type='campaign')."
+            "campaign with draft_enable_entity(entity_type='campaign')."
         ),
     }
     if not changes.get("optimized_targeting") and names[2]:
@@ -428,7 +428,7 @@ def draft_demand_gen_ad(
     if errors:
         return {"error": "Validation failed", "details": errors}
 
-    warnings.append("The ad is created PAUSED; enable it with enable_entity(entity_type='ad') after review.")
+    warnings.append("The ad is created PAUSED; enable it with draft_enable_entity(entity_type='ad') after review.")
     plan = ChangePlan(
         operation="create_demand_gen_ad",
         entity_type="ad",

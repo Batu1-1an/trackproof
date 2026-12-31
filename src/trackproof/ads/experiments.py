@@ -775,7 +775,7 @@ def draft_feature_experiment(
             "broader searches, which only pays off with Smart Bidding, which judges each search by its chance to "
             "convert: "
             "move the campaign to Maximize conversions, target CPA, Maximize conversion value or target ROAS first "
-            "(update_campaign), or test that change first (draft_experiment)."]}
+            "(draft_update_campaign), or test that change first (draft_experiment)."]}
     if row.get("campaign_budget.explicitly_shared"):
         return {"error": "Validation failed", "details": [
             "The campaign uses a shared budget, which Google does not allow in these experiments. Give it a budget "
@@ -783,7 +783,7 @@ def draft_feature_experiment(
     if feature == "broad_match" and row.get("campaign.network_settings.target_content_network"):
         return {"error": "Validation failed", "details": [
             "The campaign also shows on the Display Network, which Google does not allow in a broad match "
-            "experiment. Switch display expansion off first (update_campaign display_network_enabled=false)."]}
+            "experiment. Switch display expansion off first (draft_update_campaign display_network_enabled=false)."]}
 
     automation: list[dict] = []
     if feature == "ai_max":

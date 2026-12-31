@@ -111,7 +111,7 @@ class TestReadKeywordBids:
 
         assert result["keyword_bids_apply"] is False
         assert "Maximize clicks" in result["insights"][0]
-        assert "update_campaign(max_cpc=...)" in result["insights"][0]
+        assert "draft_update_campaign(max_cpc=...)" in result["insights"][0]
         assert f"campaign.id = {CAMPAIGN}" in keywords.queries[0]
 
     @pytest.mark.parametrize("kwargs", [{}, {"ad_group_id": "1", "campaign_id": "2"}, {"ad_group_id": "abc"}])
@@ -180,7 +180,7 @@ class TestDraftKeywordBids:
         assert "exceeds maximum" in result["details"][0]
 
     @pytest.mark.parametrize("strategy, fragment", [
-        ("TARGET_SPEND", "update_campaign(max_cpc=...)"),
+        ("TARGET_SPEND", "draft_update_campaign(max_cpc=...)"),
         ("MAXIMIZE_CONVERSIONS", "MAXIMIZE_CONVERSIONS sets the bids itself"),
     ])
     def test_automated_bidding_is_refused_with_the_real_lever(self, config, keywords, strategy, fragment):
@@ -730,10 +730,10 @@ class TestTools:
         tools = {t.name: t for t in await mcp.list_tools()}
         for name in ("get_keyword_bids", "get_bid_adjustments"):
             assert tools[name].annotations.read_only_hint is True
-        for name in ("update_keyword_bids", "draft_bid_adjustments"):
+        for name in ("draft_update_keyword_bids", "draft_bid_adjustments"):
             assert tools[name].annotations.read_only_hint is False
             assert tools[name].annotations.destructive_hint is False
-        assert set(tools["update_keyword_bids"].parameters["properties"]) == {"bids", "customer_id"}
+        assert set(tools["draft_update_keyword_bids"].parameters["properties"]) == {"bids", "customer_id"}
         assert set(tools["draft_bid_adjustments"].parameters["properties"]) == {
             "campaign_id", "adjustments", "customer_id", "ad_group_id"}
         assert set(tools["get_bid_adjustments"].parameters["properties"]) == {
